@@ -1,0 +1,25 @@
+# build output
+build/
+cmake-build-*/
+*.exe
+*.o
+*.obj
+*.out
+vcm
+vcm_gui
+
+# IDE files
+.vscode/
+.idea/
+*.user
+*.cbp
+*.layout
+*.depend
+
+# your real saved data (keep the demo data only)
+data/*.txt
+!data/demo/
+
+# OS files
+.DS_Store
+Thumbs.db
