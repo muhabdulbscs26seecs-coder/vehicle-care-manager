@@ -1,65 +1,56 @@
-// vehicles.cpp - M2. Owner: Aliyan Ahmed.
+// vehicles.cpp - M2: Vehicle manager and database memory. Owner: Aliyan Ahmed.
+// No cin / cout in this file: functions take values, return values, and ui.cpp prints.
+
+#include <cctype>
 #include <cstring>
 #include "vehicles.h"
 
+// ---------------------------------------------------------------
+// Part 1: database memory (new / delete[])
+// ---------------------------------------------------------------
+
+// Allocates each dynamic array with INITIAL_CAPACITY slots and sets all counts to 0.
 void initDatabase(Database& db) {
-    // TODO: new[] each array with INITIAL_CAPACITY, set counts to 0, nextVehicleId = 1
+    db.vehicles = new Vehicle[INITIAL_CAPACITY]();
+    db.vehicleCount = 0;
+    db.vehicleCapacity = INITIAL_CAPACITY;
+
+    db.fuelLogs = new FuelLog[INITIAL_CAPACITY]();
+    db.fuelLogCount = 0;
+    db.fuelLogCapacity = INITIAL_CAPACITY;
+
+    db.serviceRecords = new ServiceRecord[INITIAL_CAPACITY]();
+    db.serviceRecordCount = 0;
+    db.serviceRecordCapacity = INITIAL_CAPACITY;
+
+    db.expenses = new Expense[INITIAL_CAPACITY]();
+    db.expenseCount = 0;
+    db.expenseCapacity = INITIAL_CAPACITY;
+
+    db.nextVehicleId = 1;
 }
 
+// Frees every dynamic array and resets the database to an empty state.
 void freeDatabase(Database& db) {
-    // TODO: delete[] each array, set pointers to nullptr, counts and capacities to 0
-}
+    delete[] db.vehicles;
+    db.vehicles = nullptr;
+    db.vehicleCount = 0;
+    db.vehicleCapacity = 0;
 
-int addVehicle(Database& db, const Vehicle& newVehicle) {
-    // TODO: validate, grow if full, assign id = nextVehicleId++, copy in
-    return -1;
-}
+    delete[] db.fuelLogs;
+    db.fuelLogs = nullptr;
+    db.fuelLogCount = 0;
+    db.fuelLogCapacity = 0;
 
-bool editVehicle(Database& db, int vehicleId, const Vehicle& updated) {
-    // TODO: find index, keep the same id, overwrite fields
-    return false;
-}
+    delete[] db.serviceRecords;
+    db.serviceRecords = nullptr;
+    db.serviceRecordCount = 0;
+    db.serviceRecordCapacity = 0;
 
-bool removeVehicle(Database& db, int vehicleId) {
-    // TODO: shift later vehicles left; decide what happens to this vehicle's logs
-    return false;
-}
+    delete[] db.expenses;
+    db.expenses = nullptr;
+    db.expenseCount = 0;
+    db.expenseCapacity = 0;
 
-int findVehicleIndexById(const Database& db, int vehicleId) {
-    // TODO: ids increase, so a search works
-    return -1;
-}
-
-int findVehicleIndexByRegistration(const Database& db, const char* registration) {
-    // TODO: compare ignoring case (loop with tolower)
-    return -1;
-}
-
-void sortVehiclesByName(Database& db) {
-    // TODO: simple sort on name
-}
-
-bool isValidRegistration(const char* registration) {
-    // TODO: non-empty, shorter than MAX_REG_LEN, letters / digits / '-' only
-    return false;
-}
-
-void updateOdometer(Database& db, int vehicleId, int odometerKm) {
-    // TODO: only raise odometerKm, never lower it
-}
-
-void growVehicles(Database& db) {
-    // TODO: new array of double capacity, copy, delete[] old, update pointer and capacity
-}
-
-void growFuelLogs(Database& db) {
-    // TODO: same pattern
-}
-
-void growServiceRecords(Database& db) {
-    // TODO: same pattern
-}
-
-void growExpenses(Database& db) {
-    // TODO: same pattern
+    db.nextVehicleId = 1;
 }
