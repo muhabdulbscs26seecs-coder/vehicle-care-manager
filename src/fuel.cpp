@@ -135,3 +135,39 @@ bool calcAverageMileage(const Database& db, int vehicleId, double& kmPerLitre) {
     kmPerLitre = distanceKm / litresAdded;
     return true;
 }
+
+// ---------------------------------------------------------------
+// Part 4: fuel cost per kilometre and the cost of one log
+// ---------------------------------------------------------------
+
+// Total fuel spend of one vehicle divided by the distance between its first and last log.
+// Returns false if the vehicle has fewer than two logs or the distance is not above 0.
+bool calcFuelCostPerKm(const Database& db, int vehicleId, double& rsPerKm) {
+    int firstIndex = -1;
+    int lastIndex = -1;
+    double totalCost = 0.0;
+    for (int i = 0; i < db.fuelLogCount; i++) {
+        if (db.fuelLogs[i].vehicleId == vehicleId) {
+            if (firstIndex == -1) {
+                firstIndex = i;
+            }
+            lastIndex = i;
+            totalCost += fuelLogCost(db.fuelLogs[i]);
+        }
+    }
+    if (firstIndex == -1 || firstIndex == lastIndex) {
+        return false;
+    }
+
+    int distanceKm = db.fuelLogs[lastIndex].odometerKm - db.fuelLogs[firstIndex].odometerKm;
+    if (distanceKm <= 0) {
+        return false;
+    }
+    rsPerKm = totalCost / distanceKm;
+    return true;
+}
+
+// Cost of one refuel entry: litres times price per litre.
+double fuelLogCost(const FuelLog& log) {
+    return log.litres * log.pricePerLitre;
+}
