@@ -57,3 +57,43 @@ bool addFuelLog(Database& db, const FuelLog& newLog) {
     updateOdometer(db, newLog.vehicleId, newLog.odometerKm);
     return true;
 }
+
+
+// ---------------------------------------------------------------
+// Part 2: sorting and recursive search by date
+// ---------------------------------------------------------------
+
+// Insertion sort of all refuel logs by date, oldest first. Equal dates keep their order.
+void sortFuelLogsByDate(Database& db) {
+    for (int i = 1; i < db.fuelLogCount; i++) {
+        FuelLog current = db.fuelLogs[i];
+        int j = i - 1;
+        while (j >= 0 && compareDates(db.fuelLogs[j].date, current.date) > 0) {
+            db.fuelLogs[j + 1] = db.fuelLogs[j];
+            j--;
+        }
+        db.fuelLogs[j + 1] = current;
+    }
+}
+
+// RECURSIVE binary search over logs sorted by date. low and high are inclusive indexes
+// (the caller passes 0 and count - 1). Returns the index of the FIRST log on 'target', or -1.
+int findFuelLogByDate(const FuelLog logs[], int low, int high, const Date& target) {
+    if (low > high) {
+        return -1;
+    }
+    int middle = low + (high - low) / 2;
+    int comparison = compareDates(logs[middle].date, target);
+    if (comparison > 0) {
+        return findFuelLogByDate(logs, low, middle - 1, target);
+    }
+    if (comparison < 0) {
+        return findFuelLogByDate(logs, middle + 1, high, target);
+    }
+    // Same date: look left for an earlier match. If there is none, this one is the first.
+    int leftMatch = findFuelLogByDate(logs, low, middle - 1, target);
+    if (leftMatch != -1) {
+        return leftMatch;
+    }
+    return middle;
+}
