@@ -132,12 +132,52 @@ void showAlerts(const Database& db, const Alert alerts[], int alertCount) {
 }
 
 void showMainMenu() {
-    // TODO: numbered options: vehicles, refuel, maintenance, analytics, exit
+    std::cout << "\n";
+    std::cout << "============================================================\n";
+    std::cout << "                    VEHICLE CARE MANAGER                    \n";
+    std::cout << "============================================================\n";
+    std::cout << "  1. Manage Vehicles\n";
+    std::cout << "  2. Record Refueling\n";
+    std::cout << "  3. Maintenance & Service\n";
+    std::cout << "  4. Mileage & Expense Analytics\n";
+    std::cout << "  5. Exit\n";
+    std::cout << "------------------------------------------------------------\n";
 }
 
 void runMainLoop(Database& db) {
-    // TODO: do-while loop, readIntInRange, switch calling the screens below
-    std::cout << "TODO: main menu\n";
+    int choice;
+
+    do {
+        showMainMenu();
+        choice = readIntInRange("Enter your choice (1-5): ", 1, 5);
+
+        switch (choice) {
+            case 1:
+                vehicleMenu(db);
+                break;
+
+            case 2:
+                refuelScreen(db);
+                break;
+
+            case 3:
+                maintenanceScreen(db);
+                break;
+
+            case 4:
+                analyticsScreen(db);
+                break;
+
+            case 5:
+                std::cout << "\nReturning from Vehicle Care Manager. Goodbye!\n";
+                break;
+
+            default:
+                // readIntInRange() prevents this branch from being reached.
+                std::cout << "Invalid menu selection. Please try again.\n";
+                break;
+        }
+    } while (choice != 5);
 }
 
 void vehicleMenu(Database& db) {
