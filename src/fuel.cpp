@@ -1,33 +1,59 @@
-// fuel.cpp - M3. Owner: Aliyan Ahmed.
+// fuel.cpp - M3: Refuel log and mileage. Owner: Aliyan Ahmed.
+// No cin / cout in this file: functions take values, return values, and ui.cpp prints.
+
 #include "fuel.h"
 #include "vehicles.h"
 #include "datetime_utils.h"
 
+// ---------------------------------------------------------------
+// Part 1: adding a refuel entry
+// ---------------------------------------------------------------
+
+// Checks the values of one refuel entry (date, litres, price, odometer). Does not look at the vehicle.
+static bool hasValidFuelValues(const FuelLog& log) {
+    if (!isValidDate(log.date)) {
+        return false;
+    }
+    if (log.litres <= 0.0) {
+        return false;
+    }
+    if (log.pricePerLitre <= 0.0) {
+        return false;
+    }
+    if (log.odometerKm < 0) {
+        return false;
+    }
+    return true;
+}
+
+// Adds a refuel entry and keeps the whole log array sorted by date.
+// Rejects: unknown vehicle, invalid date, litres or price not above 0, and an odometer
+// lower than the vehicle's latest known reading. Returns true when the log is stored.
 bool addFuelLog(Database& db, const FuelLog& newLog) {
-    // TODO: validate, check odometer is not lower than the last log, grow if full,
-    //       append, call updateOdometer
-    return false;
-}
+    int vehicleIndex = findVehicleIndexById(db, newLog.vehicleId);
+    if (vehicleIndex == -1) {
+        return false;
+    }
+    if (!hasValidFuelValues(newLog)) {
+        return false;
+    }
+    if (newLog.odometerKm < db.vehicles[vehicleIndex].odometerKm) {
+        return false;
+    }
+    if (db.fuelLogCount == db.fuelLogCapacity) {
+        growFuelLogs(db);
+    }
 
-void sortFuelLogsByDate(Database& db) {
-    // TODO: sort by date using compareDates
-}
+    // Put the new log at the end, then move it left while the log before it is later.
+    int position = db.fuelLogCount;
+    db.fuelLogs[position] = newLog;
+    db.fuelLogCount++;
+    while (position > 0 && compareDates(db.fuelLogs[position - 1].date, newLog.date) > 0) {
+        db.fuelLogs[position] = db.fuelLogs[position - 1];
+        position--;
+    }
+    db.fuelLogs[position] = newLog;
 
-int findFuelLogByDate(const FuelLog logs[], int low, int high, const Date& target) {
-    // TODO: RECURSIVE binary search (call itself on the left or right half)
-    return -1;
-}
-
-bool calcAverageMileage(const Database& db, int vehicleId, double& kmPerLitre) {
-    // TODO: full-to-full method, see fuel.h
-    return false;
-}
-
-bool calcFuelCostPerKm(const Database& db, int vehicleId, double& rsPerKm) {
-    // TODO: total fuel cost / distance between first and last log
-    return false;
-}
-
-double fuelLogCost(const FuelLog& log) {
-    return log.litres * log.pricePerLitre;
+    updateOdometer(db, newLog.vehicleId, newLog.odometerKm);
+    return true;
 }
