@@ -1,8 +1,8 @@
 # Architecture and conventions
 
-This page is the group's agreement. Read it together, change what you disagree with,
-then freeze it. After the freeze, `include/types.h` and all `include/*.h` files change
-only through a Pull Request that the other two members approve.
+This page is the group's agreement. Status: **FINAL (frozen)**. `include/types.h`, all
+`include/*.h` files and this page change only through a Pull Request that the other two
+members approve.
 
 ## 1. Layers
 
@@ -23,6 +23,10 @@ Rules:
    printing an error. The UI decides what to tell the user.
 4. Validate in two places: `ui.cpp` re-asks the user, and the logic function checks again.
 5. Units: distances in km (`int`), fuel in litres (`double`), money in Rs (`double`).
+6. Dates: always `DD-MM-YYYY`, years 1900 to 2100 (`MIN_VALID_YEAR` and `MAX_VALID_YEAR`
+   at the top of `datetime_utils.cpp`). Call `isValidDate` before storing a date.
+   `daysInMonth` returns 0 for a month outside 1-12, and `isValidDate` is the only place
+   that checks the year range.
 
 ## 2. Naming conventions
 
@@ -73,6 +77,11 @@ enums saved as their integer value. Text fields must not contain `|` (the UI rej
 Examples are in `data/demo/`. The interval numbers there are illustrative: use the values
 from your own vehicle's manual.
 
+Notes for M2 and M6: `nextVehicleId` is not saved in a file, so `loadDatabase` sets it to
+the highest saved vehicle id plus 1 (or 1 when there are no vehicles). Costs map to
+categories like this: fuel logs are `EXPENSE_FUEL`; oil changes and oil level checks are
+`EXPENSE_OIL`; filter changes are `EXPENSE_FILTER`; `Expense` records keep their own category.
+
 ## 5. Build order (each step needs the one before)
 
 1. `datetime_utils` (Muhammad) and `initDatabase`, `freeDatabase`, the four `grow...`
@@ -101,17 +110,23 @@ from your own vehicle's manual.
 | Structs | `Vehicle`, `FuelLog`, `ServiceRecord`, `Expense`, `Alert`, `Database` |
 | File handling | M6 `save` / `load` / `exportSummaryReport` |
 
-## 7. Decisions to confirm in the group meeting
+## 7. Decisions (agreed)
 
-Write the answers here before coding:
-
-- [ ] Date format DD-MM-YYYY and the valid year range: ______
-- [ ] Default intervals offered when adding a vehicle (oil change / oil check / filter): ______
-- [ ] `DUE_SOON_KM` (currently 200): ______
-- [ ] When a vehicle is removed, are its logs deleted too? ______
-- [ ] Maximum vehicles, or unlimited because the arrays grow? ______
-- [ ] Is "oil level check" recorded with cost 0 unless oil was topped up? ______
-- [ ] Is the program run from the project folder (so `data/` is found)? ______
+- [x] Date format DD-MM-YYYY and the valid year range: DD-MM-YYYY, years 1900 to 2100
+      inclusive.
+- [x] Default intervals offered when adding a vehicle (oil change / oil check / filter):
+      3000 km / 500 km / 6000 km, the same as `data/demo/`. The user can change all three
+      (NFR3), so each vehicle follows its own manual.
+- [x] `DUE_SOON_KM`: 200 (unchanged in `types.h`).
+- [x] When a vehicle is removed, are its logs deleted too? Yes: `removeVehicle` also deletes
+      that vehicle's fuel logs, service records and expenses, so no record is left pointing
+      at a missing vehicle. `ui.cpp` asks `readYesNo` for confirmation first.
+- [x] Maximum vehicles: unlimited, because `growVehicles` doubles the array when it is full.
+      (The proposal's target is at least 3 vehicles and 50 entries.)
+- [x] Is "oil level check" recorded with cost 0 unless oil was topped up? Yes. Cost is 0 by
+      default; if oil is added, the user enters its cost, which counts as `EXPENSE_OIL`.
+- [x] Is the program run from the project folder (so `data/` is found)? Yes. Run `./vcm`
+      from the project folder (or `./build/vcm` after a CMake build).
 
 ## 8. GUI plan (raylib)
 
