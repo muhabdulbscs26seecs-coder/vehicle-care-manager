@@ -111,3 +111,95 @@ void growExpenses(Database& db) {
     db.expenses = bigger;
     db.expenseCapacity = newCapacity;
 }
+
+// ---------------------------------------------------------------
+// Part 3: searching, sorting and checking vehicle data
+// ---------------------------------------------------------------
+
+// Returns true if the registration is 1 to MAX_REG_LEN-1 characters long, all letters, digits or '-'.
+bool isValidRegistration(const char* registration) {
+    if (registration == nullptr) {
+        return false;
+    }
+    int length = 0;
+    while (length < MAX_REG_LEN && registration[length] != '\0') {
+        length++;
+    }
+    if (length == 0 || length >= MAX_REG_LEN) {
+        return false;
+    }
+    for (int i = 0; i < length; i++) {
+        char letter = registration[i];
+        bool isAllowed = (std::isalnum(static_cast<unsigned char>(letter)) != 0) || letter == '-';
+        if (!isAllowed) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Compares two registration strings ignoring letter case. Both must be null-terminated within MAX_REG_LEN.
+static bool sameRegistrationIgnoreCase(const char* first, const char* second) {
+    for (int i = 0; i < MAX_REG_LEN; i++) {
+        int firstLetter = std::tolower(static_cast<unsigned char>(first[i]));
+        int secondLetter = std::tolower(static_cast<unsigned char>(second[i]));
+        if (firstLetter != secondLetter) {
+            return false;
+        }
+        if (first[i] == '\0') {
+            return true;
+        }
+    }
+    return true;
+}
+
+// Linear search, because sortVehiclesByName reorders the array, so the ids are no longer in order.
+int findVehicleIndexById(const Database& db, int vehicleId) {
+    for (int i = 0; i < db.vehicleCount; i++) {
+        if (db.vehicles[i].id == vehicleId) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+// Returns the index of the vehicle with this registration (case-insensitive), or -1.
+int findVehicleIndexByRegistration(const Database& db, const char* registration) {
+    if (!isValidRegistration(registration)) {
+        return -1;
+    }
+    for (int i = 0; i < db.vehicleCount; i++) {
+        if (sameRegistrationIgnoreCase(db.vehicles[i].registration, registration)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+// Selection sort of the vehicles by name, A to Z.
+void sortVehiclesByName(Database& db) {
+    for (int i = 0; i < db.vehicleCount - 1; i++) {
+        int smallest = i;
+        for (int j = i + 1; j < db.vehicleCount; j++) {
+            if (db.vehicles[j].name < db.vehicles[smallest].name) {
+                smallest = j;
+            }
+        }
+        if (smallest != i) {
+            Vehicle temp = db.vehicles[i];
+            db.vehicles[i] = db.vehicles[smallest];
+            db.vehicles[smallest] = temp;
+        }
+    }
+}
+
+// Raises the stored odometer if the new reading is higher. It never lowers it.
+void updateOdometer(Database& db, int vehicleId, int odometerKm) {
+    int index = findVehicleIndexById(db, vehicleId);
+    if (index == -1) {
+        return;
+    }
+    if (odometerKm > db.vehicles[index].odometerKm) {
+        db.vehicles[index].odometerKm = odometerKm;
+    }
+}
