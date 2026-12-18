@@ -97,3 +97,41 @@ int findFuelLogByDate(const FuelLog logs[], int low, int high, const Date& targe
     }
     return middle;
 }
+
+
+// ---------------------------------------------------------------
+// Part 3: average mileage (full-to-full method)
+// ---------------------------------------------------------------
+
+// Average km per litre for one vehicle, from its first full-tank fill to its last one.
+// Distance = last full odometer - first full odometer. Litres = everything added after the
+// first full fill, up to and including the last full fill (partial fills included).
+// Returns false if the vehicle has fewer than two full-tank fills.
+bool calcAverageMileage(const Database& db, int vehicleId, double& kmPerLitre) {
+    int firstFull = -1;
+    int lastFull = -1;
+    for (int i = 0; i < db.fuelLogCount; i++) {
+        if (db.fuelLogs[i].vehicleId == vehicleId && db.fuelLogs[i].isFullTank) {
+            if (firstFull == -1) {
+                firstFull = i;
+            }
+            lastFull = i;
+        }
+    }
+    if (firstFull == -1 || firstFull == lastFull) {
+        return false;
+    }
+
+    int distanceKm = db.fuelLogs[lastFull].odometerKm - db.fuelLogs[firstFull].odometerKm;
+    double litresAdded = 0.0;
+    for (int i = firstFull + 1; i <= lastFull; i++) {
+        if (db.fuelLogs[i].vehicleId == vehicleId) {
+            litresAdded += db.fuelLogs[i].litres;
+        }
+    }
+    if (distanceKm <= 0 || litresAdded <= 0.0) {
+        return false;
+    }
+    kmPerLitre = distanceKm / litresAdded;
+    return true;
+}
