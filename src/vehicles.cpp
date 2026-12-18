@@ -54,3 +54,60 @@ void freeDatabase(Database& db) {
 
     db.nextVehicleId = 1;
 }
+
+// ---------------------------------------------------------------
+// Part 2: growing the arrays (shared with M3, M4 and M5 owners)
+// ---------------------------------------------------------------
+
+// Returns the new capacity: double the old one, or INITIAL_CAPACITY if the array was empty.
+static int nextCapacity(int currentCapacity) {
+    return (currentCapacity > 0) ? currentCapacity * 2 : INITIAL_CAPACITY;
+}
+
+// Doubles the vehicle array, copies every stored vehicle, then frees the old block.
+void growVehicles(Database& db) {
+    int newCapacity = nextCapacity(db.vehicleCapacity);
+    Vehicle* bigger = new Vehicle[newCapacity]();
+    for (int i = 0; i < db.vehicleCount; i++) {
+        bigger[i] = db.vehicles[i];
+    }
+    delete[] db.vehicles;
+    db.vehicles = bigger;
+    db.vehicleCapacity = newCapacity;
+}
+
+// Doubles the fuel log array, copies every stored log, then frees the old block.
+void growFuelLogs(Database& db) {
+    int newCapacity = nextCapacity(db.fuelLogCapacity);
+    FuelLog* bigger = new FuelLog[newCapacity]();
+    for (int i = 0; i < db.fuelLogCount; i++) {
+        bigger[i] = db.fuelLogs[i];
+    }
+    delete[] db.fuelLogs;
+    db.fuelLogs = bigger;
+    db.fuelLogCapacity = newCapacity;
+}
+
+// Doubles the service record array, copies every stored record, then frees the old block.
+void growServiceRecords(Database& db) {
+    int newCapacity = nextCapacity(db.serviceRecordCapacity);
+    ServiceRecord* bigger = new ServiceRecord[newCapacity]();
+    for (int i = 0; i < db.serviceRecordCount; i++) {
+        bigger[i] = db.serviceRecords[i];
+    }
+    delete[] db.serviceRecords;
+    db.serviceRecords = bigger;
+    db.serviceRecordCapacity = newCapacity;
+}
+
+// Doubles the expense array, copies every stored expense, then frees the old block.
+void growExpenses(Database& db) {
+    int newCapacity = nextCapacity(db.expenseCapacity);
+    Expense* bigger = new Expense[newCapacity]();
+    for (int i = 0; i < db.expenseCount; i++) {
+        bigger[i] = db.expenses[i];
+    }
+    delete[] db.expenses;
+    db.expenses = bigger;
+    db.expenseCapacity = newCapacity;
+}
