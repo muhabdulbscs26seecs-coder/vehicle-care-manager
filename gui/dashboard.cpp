@@ -6,6 +6,7 @@
 #include <cstdio>
 
 #include "gui.h"
+#include "visuals.h"
 #include "raygui.h"     // no RAYGUI_IMPLEMENTATION here: gui/raygui_impl.cpp provides it
 #include "analytics.h"
 #include "datetime_utils.h"
@@ -77,8 +78,8 @@ void drawAlerts(GuiContext& state, const Alert alerts[], int alertCount) {
     drawUiText(state, "Maintenance alerts", static_cast<int>(LEFT_X), static_cast<int>(HEADER_Y), 22, DARKGRAY);
 
     if (alertCount == 0) {
-        drawUiText(state, "No maintenance alerts. Everything is on schedule.",
-                 static_cast<int>(LEFT_X), static_cast<int>(ROW_Y), 18, DARKGREEN);
+        drawEmptyState(state, Rectangle{ LEFT_X, ROW_Y - 10.0f, LEFT_WIDTH, 170.0f }, EmptyIcon::AllClear,
+                       "All clear", "No maintenance alerts. Everything is on schedule.");
         return;
     }
 
@@ -132,7 +133,8 @@ void drawVehicles(GuiContext& state) {
     drawUiText(state, "km/L", x + 420, static_cast<int>(ROW_Y) - 24, 15, GRAY);
 
     if (state.db.vehicleCount == 0) {
-        drawUiText(state, "No vehicles yet. Add one on the Vehicles screen.", x, static_cast<int>(ROW_Y), 18, GRAY);
+        drawEmptyState(state, Rectangle{ RIGHT_X, ROW_Y - 10.0f, RIGHT_WIDTH, 170.0f }, EmptyIcon::Vehicle,
+                       "No vehicles yet", "Add one on the Vehicles screen.");
         return;
     }
 
@@ -150,9 +152,15 @@ void drawVehicles(GuiContext& state) {
         DrawRectangleLinesEx(row, 1.0f, selected ? DARKBLUE : LIGHTGRAY);
         rowClicked(row, vehicle.id, state);
 
+        // Vehicle type icon on the left, service-status bar along the bottom of the row.
+        drawVehicleIcon(vehicle.type, row.x + 10.0f, row.y + 6.0f, 26.0f, selected ? DARKBLUE : GRAY);
+        AlertLevel worst = ALERT_OK;
+        const float usedShare = vehicleHealth(state.db, vehicle, worst);
+        drawHealthBar(Rectangle{ row.x + 12.0f, row.y + row.height - 7.0f, row.width - 24.0f, 4.0f }, usedShare, worst);
+
         char cell[48];
-        std::snprintf(cell, sizeof(cell), "%.18s", vehicle.name.c_str());
-        drawUiText(state, cell, x + 12, static_cast<int>(row.y) + 10, 18, DARKGRAY);
+        std::snprintf(cell, sizeof(cell), "%.15s", vehicle.name.c_str());
+        drawUiText(state, cell, x + 46, static_cast<int>(row.y) + 8, 18, DARKGRAY);
         drawUiText(state, vehicle.registration, x + 200, static_cast<int>(row.y) + 10, 18, DARKGRAY);
         std::snprintf(cell, sizeof(cell), "%d km", vehicle.odometerKm);
         drawUiText(state, cell, x + 320, static_cast<int>(row.y) + 10, 18, DARKGRAY);

@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "gui.h"
+#include "visuals.h"
 #include "raygui.h"     // no RAYGUI_IMPLEMENTATION here: gui/raygui_impl.cpp provides it
 #include "vehicles.h"
 
@@ -314,7 +315,8 @@ void drawVehicleList(GuiContext& state, VehicleScreenData& screen) {
 
     const int count = state.db.vehicleCount;
     if (count == 0) {
-        drawUiText(state, "No vehicles yet.", static_cast<int>(LIST_X), static_cast<int>(LIST_TOP), 18, GRAY);
+        drawEmptyState(state, Rectangle{ LIST_X, LIST_TOP, LIST_WIDTH, 190.0f }, EmptyIcon::Vehicle,
+                       "No vehicles yet", "Press Add vehicle to start.");
         return;
     }
 
@@ -329,6 +331,12 @@ void drawVehicleList(GuiContext& state, VehicleScreenData& screen) {
     if (screen.listScroll > maxScroll) screen.listScroll = maxScroll;
     if (screen.listScroll < 0) screen.listScroll = 0;
 
+    // Left-aligned row text with room for the vehicle icon (restored after the loop).
+    const int oldAlignment = GuiGetStyle(BUTTON, TEXT_ALIGNMENT);
+    const int oldPadding = GuiGetStyle(BUTTON, TEXT_PADDING);
+    GuiSetStyle(BUTTON, TEXT_ALIGNMENT, TEXT_ALIGN_LEFT);
+    GuiSetStyle(BUTTON, TEXT_PADDING, 46);
+
     for (int row = 0; row < visibleRows && screen.listScroll + row < count; row++) {
         const Vehicle& vehicle = state.db.vehicles[screen.listScroll + row];
         const Rectangle rowBox{ LIST_X, LIST_TOP + row * ROW_STEP, LIST_WIDTH, 40.0f };
@@ -341,10 +349,14 @@ void drawVehicleList(GuiContext& state, VehicleScreenData& screen) {
             screen.confirmRemove = false;
             setMessage(screen, false, "");
         }
+        drawVehicleIcon(vehicle.type, rowBox.x + 10.0f, rowBox.y + 7.0f, 26.0f, Color{ 70, 95, 125, 255 });
         if (vehicle.id == state.selectedVehicleId) {
             DrawRectangleLinesEx(rowBox, 3.0f, DARKBLUE);   // highlight the selected row
         }
     }
+
+    GuiSetStyle(BUTTON, TEXT_ALIGNMENT, oldAlignment);
+    GuiSetStyle(BUTTON, TEXT_PADDING, oldPadding);
 }
 
 // Read-only details of the selected vehicle, with Edit and Remove buttons.
