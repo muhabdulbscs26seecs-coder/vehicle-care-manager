@@ -75,12 +75,12 @@ void changeLabel(const double rowTotals[], int row, int count, char* out, int si
 
 // Left panel: the vehicles. Clicking one selects it for the whole application.
 void drawVehicleChoice(GuiContext& state, AnalyticsScreenData& screen) {
-    DrawText("Vehicle", static_cast<int>(LIST_X), 100, 22, DARKGRAY);
+    drawUiText(state, "Vehicle", static_cast<int>(LIST_X), 100, 22, DARKGRAY);
 
     const int count = state.db.vehicleCount;
     if (count == 0) {
-        DrawText("No vehicles yet.", static_cast<int>(LIST_X), static_cast<int>(LIST_TOP), 18, GRAY);
-        DrawText("Add one on the Vehicles screen.", static_cast<int>(LIST_X),
+        drawUiText(state, "No vehicles yet.", static_cast<int>(LIST_X), static_cast<int>(LIST_TOP), 18, GRAY);
+        drawUiText(state, "Add one on the Vehicles screen.", static_cast<int>(LIST_X),
                  static_cast<int>(LIST_TOP) + 26, 18, GRAY);
         return;
     }
@@ -112,8 +112,8 @@ void drawVehicleChoice(GuiContext& state, AnalyticsScreenData& screen) {
 }
 
 // The two choices above the table: weekly or monthly, and how many periods to show.
-void drawControls(AnalyticsScreenData& screen) {
-    DrawText("Costs", static_cast<int>(RIGHT_X), 100, 22, DARKGRAY);
+void drawControls(const GuiContext& state, AnalyticsScreenData& screen) {
+    drawUiText(state, "Costs", static_cast<int>(RIGHT_X), 100, 22, DARKGRAY);
     // raygui gives EACH toggle the full width of the group, so the width here is one toggle.
     GuiToggleGroup(Rectangle{ RIGHT_X, 136.0f, 110.0f, 36.0f }, "Weekly;Monthly", &screen.periodIndex);
     GuiToggleGroup(Rectangle{ RIGHT_X + 240.0f, 136.0f, 110.0f, 36.0f },
@@ -121,19 +121,19 @@ void drawControls(AnalyticsScreenData& screen) {
 }
 
 // Table header and one row per period: each category, the total and the change from the previous period.
-void drawTable(const double matrix[MAX_PERIODS][EXPENSE_CATEGORY_COUNT], const double rowTotals[],
-               PeriodType type, const Date& today, int count) {
+void drawTable(const GuiContext& state, const double matrix[MAX_PERIODS][EXPENSE_CATEGORY_COUNT],
+               const double rowTotals[], PeriodType type, const Date& today, int count) {
     const int x = static_cast<int>(RIGHT_X);
     const int categoryX[EXPENSE_CATEGORY_COUNT] = { 660, 740, 820, 900, 980 };
     const int totalX = 1060;
     const int changeX = 1140;
 
-    DrawText("Period", x, 222, 16, GRAY);
+    drawUiText(state, "Period", x, 222, 16, GRAY);
     for (int col = 0; col < EXPENSE_CATEGORY_COUNT; col++) {
-        DrawText(categoryName(static_cast<ExpenseCategory>(col)), categoryX[col], 222, 16, GRAY);
+        drawUiText(state, categoryName(static_cast<ExpenseCategory>(col)), categoryX[col], 222, 16, GRAY);
     }
-    DrawText("Total", totalX, 222, 16, GRAY);
-    DrawText("Change", changeX, 222, 16, GRAY);
+    drawUiText(state, "Total", totalX, 222, 16, GRAY);
+    drawUiText(state, "Change", changeX, 222, 16, GRAY);
 
     for (int row = 0; row < count; row++) {
         const int y = static_cast<int>(TABLE_TOP + row * TABLE_STEP);
@@ -141,28 +141,28 @@ void drawTable(const double matrix[MAX_PERIODS][EXPENSE_CATEGORY_COUNT], const d
 
         char cell[32];
         periodLabel(type, start, cell, sizeof(cell));
-        DrawText(cell, x, y, 18, row == 0 ? DARKBLUE : DARKGRAY);   // row 0 is the current period
+        drawUiText(state, cell, x, y, 18, row == 0 ? DARKBLUE : DARKGRAY);   // row 0 is the current period
 
         for (int col = 0; col < EXPENSE_CATEGORY_COUNT; col++) {
             std::snprintf(cell, sizeof(cell), "%.0f", matrix[row][col]);
-            DrawText(cell, categoryX[col], y, 18, DARKGRAY);
+            drawUiText(state, cell, categoryX[col], y, 18, DARKGRAY);
         }
 
         std::snprintf(cell, sizeof(cell), "%.0f", rowTotals[row]);
-        DrawText(cell, totalX, y, 18, DARKGRAY);
+        drawUiText(state, cell, totalX, y, 18, DARKGRAY);
 
         changeLabel(rowTotals, row, count, cell, sizeof(cell));
         Color changeColor = DARKGRAY;
         if (row < count - 1 && rowTotals[row + 1] != 0.0) {
             changeColor = (rowTotals[row] > rowTotals[row + 1]) ? RED : DARKGREEN;
         }
-        DrawText(cell, changeX, y, 18, changeColor);
+        drawUiText(state, cell, changeX, y, 18, changeColor);
     }
 }
 
 // Bar chart of the period totals: oldest period on the left, the current one on the right.
-void drawChart(const double rowTotals[], PeriodType type, const Date& today, int count) {
-    DrawText("Total cost per period", static_cast<int>(CHART_LEFT), 478, 20, DARKGRAY);
+void drawChart(const GuiContext& state, const double rowTotals[], PeriodType type, const Date& today, int count) {
+    drawUiText(state, "Total cost per period", static_cast<int>(CHART_LEFT), 478, 20, DARKGRAY);
 
     double largest = 0.0;
     for (int row = 0; row < count; row++) {
@@ -171,7 +171,7 @@ void drawChart(const double rowTotals[], PeriodType type, const Date& today, int
         }
     }
     if (largest <= 0.0) {
-        DrawText("No costs recorded for this vehicle in these periods.",
+        drawUiText(state, "No costs recorded for this vehicle in these periods.",
                  static_cast<int>(CHART_LEFT), 520, 18, GRAY);
         return;
     }
@@ -189,7 +189,7 @@ void drawChart(const double rowTotals[], PeriodType type, const Date& today, int
 
         char label[32];
         periodLabel(type, periodStart(today, type, row), label, sizeof(label));
-        DrawText(label, static_cast<int>(left), static_cast<int>(CHART_BOTTOM) + 6, 14, DARKGRAY);
+        drawUiText(state, label, static_cast<int>(left), static_cast<int>(CHART_BOTTOM) + 6, 14, DARKGRAY);
     }
     DrawLine(static_cast<int>(CHART_LEFT), static_cast<int>(CHART_BOTTOM),
              static_cast<int>(CHART_LEFT + CHART_WIDTH), static_cast<int>(CHART_BOTTOM), GRAY);
@@ -211,12 +211,12 @@ void drawAnalyticsScreen(GuiContext& state) {
     // The list above may have changed the selection, so the index is looked up after it.
     const int index = findVehicleIndexById(state.db, state.selectedVehicleId);
     if (index == -1) {
-        DrawText("Choose a vehicle on the left to see its costs.",
+        drawUiText(state, "Choose a vehicle on the left to see its costs.",
                  static_cast<int>(RIGHT_X), 140, 20, GRAY);
         return;
     }
 
-    drawControls(screen);
+    drawControls(state, screen);
 
     const PeriodType type = periodTypeFromIndex(screen.periodIndex);
     const int count = periodCountFromIndex(screen.countIndex);
@@ -235,8 +235,8 @@ void drawAnalyticsScreen(GuiContext& state) {
     char summary[160];
     std::snprintf(summary, sizeof(summary), "Current period: Rs %.2f     Total over %d periods: Rs %.2f",
                   rowTotals[0], count, sumRecursive(rowTotals, 0, count));
-    DrawText(summary, static_cast<int>(RIGHT_X), 186, 20, DARKGRAY);
+    drawUiText(state, summary, static_cast<int>(RIGHT_X), 186, 20, DARKGRAY);
 
-    drawTable(matrix, rowTotals, type, today, count);
-    drawChart(rowTotals, type, today, count);
+    drawTable(state, matrix, rowTotals, type, today, count);
+    drawChart(state, rowTotals, type, today, count);
 }

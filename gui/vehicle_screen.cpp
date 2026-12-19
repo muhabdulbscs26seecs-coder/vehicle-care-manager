@@ -130,8 +130,8 @@ const char* fieldLabel(int field) {
         case FieldRegistration: return "Registration";
         case FieldOdometer:     return "Odometer (km)";
         case FieldOilChange:    return "Oil change every (km)";
-        case FieldOilCheck:     return "Oil level check every (km)";
-        default:                return "Filter change every (km)";
+        case FieldOilCheck:     return "Oil check every (km)";
+        default:                return "Filter every (km)";
     }
 }
 
@@ -295,7 +295,7 @@ void drawVehicleList(GuiContext& state, VehicleScreenData& screen) {
 
     const int count = state.db.vehicleCount;
     if (count == 0) {
-        DrawText("No vehicles yet.", static_cast<int>(LIST_X), static_cast<int>(LIST_TOP), 18, GRAY);
+        drawUiText(state, "No vehicles yet.", static_cast<int>(LIST_X), static_cast<int>(LIST_TOP), 18, GRAY);
         return;
     }
 
@@ -332,7 +332,7 @@ void drawVehicleList(GuiContext& state, VehicleScreenData& screen) {
 void drawDetails(GuiContext& state, VehicleScreenData& screen) {
     const int index = findVehicleIndexById(state.db, state.selectedVehicleId);
     if (index == -1) {
-        DrawText("Select a vehicle from the list, or press + Add vehicle.",
+        drawUiText(state, "Select a vehicle from the list, or press + Add vehicle.",
                  static_cast<int>(RIGHT_X), 150, 20, GRAY);
         return;
     }
@@ -343,23 +343,23 @@ void drawDetails(GuiContext& state, VehicleScreenData& screen) {
     int y = 150;
 
     std::snprintf(line, sizeof(line), "%.60s", vehicle.name.c_str());
-    DrawText(line, x, y, 26, DARKGRAY);
+    drawUiText(state, line, x, y, 26, DARKGRAY);
     y += 44;
 
     std::snprintf(line, sizeof(line), "Registration: %s", vehicle.registration);
-    DrawText(line, x, y, 20, DARKGRAY); y += 32;
+    drawUiText(state, line, x, y, 20, DARKGRAY); y += 32;
     std::snprintf(line, sizeof(line), "Type: %s", typeLabel(vehicle.type));
-    DrawText(line, x, y, 20, DARKGRAY); y += 32;
+    drawUiText(state, line, x, y, 20, DARKGRAY); y += 32;
     std::snprintf(line, sizeof(line), "Fuel: %s", fuelLabel(vehicle.fuelType));
-    DrawText(line, x, y, 20, DARKGRAY); y += 32;
+    drawUiText(state, line, x, y, 20, DARKGRAY); y += 32;
     std::snprintf(line, sizeof(line), "Odometer: %d km", vehicle.odometerKm);
-    DrawText(line, x, y, 20, DARKGRAY); y += 32;
+    drawUiText(state, line, x, y, 20, DARKGRAY); y += 32;
     std::snprintf(line, sizeof(line), "Oil change every %d km", vehicle.oilChangeIntervalKm);
-    DrawText(line, x, y, 20, DARKGRAY); y += 32;
+    drawUiText(state, line, x, y, 20, DARKGRAY); y += 32;
     std::snprintf(line, sizeof(line), "Oil level check every %d km", vehicle.oilCheckIntervalKm);
-    DrawText(line, x, y, 20, DARKGRAY); y += 32;
+    drawUiText(state, line, x, y, 20, DARKGRAY); y += 32;
     std::snprintf(line, sizeof(line), "Filter change every %d km", vehicle.filterIntervalKm);
-    DrawText(line, x, y, 20, DARKGRAY);
+    drawUiText(state, line, x, y, 20, DARKGRAY);
 
     if (GuiButton(Rectangle{ RIGHT_X, BUTTON_Y, 140.0f, 40.0f }, "Edit")) {
         startEdit(state, screen);
@@ -380,11 +380,12 @@ void drawForm(GuiContext& state, VehicleScreenData& screen) {
     }
 
     GuiLabel(Rectangle{ RIGHT_X, 238.0f, LABEL_WIDTH, FIELD_HEIGHT }, "Type");
-    GuiToggleGroup(Rectangle{ FIELD_X, 238.0f, FIELD_WIDTH, FIELD_HEIGHT },
+    // raygui gives EACH toggle the full width of the group, so the width here is one toggle.
+    GuiToggleGroup(Rectangle{ FIELD_X, 238.0f, 146.0f, FIELD_HEIGHT },
                    "Motorcycle;Car", &screen.typeIndex);
 
     GuiLabel(Rectangle{ RIGHT_X, 282.0f, LABEL_WIDTH, FIELD_HEIGHT }, "Fuel");
-    GuiToggleGroup(Rectangle{ FIELD_X, 282.0f, FIELD_WIDTH, FIELD_HEIGHT },
+    GuiToggleGroup(Rectangle{ FIELD_X, 282.0f, 72.0f, FIELD_HEIGHT },
                    "Petrol;Diesel;CNG;Hybrid", &screen.fuelIndex);
 
     if (GuiButton(Rectangle{ RIGHT_X, BUTTON_Y, 140.0f, 40.0f }, "Save")) {
@@ -397,9 +398,9 @@ void drawForm(GuiContext& state, VehicleScreenData& screen) {
 }
 
 // Shows the last result (success in green, problem in red) under the form or details.
-void drawMessage(const VehicleScreenData& screen) {
+void drawMessage(const GuiContext& state, const VehicleScreenData& screen) {
     if (screen.message[0] != '\0') {
-        DrawText(screen.message, static_cast<int>(RIGHT_X), static_cast<int>(MESSAGE_Y), 18,
+        drawUiText(state, screen.message, static_cast<int>(RIGHT_X), static_cast<int>(MESSAGE_Y), 18,
                  screen.messageIsError ? RED : DARKGREEN);
     }
 }
@@ -422,10 +423,10 @@ void drawRemoveConfirm(GuiContext& state, VehicleScreenData& screen) {
 
     char title[120];
     std::snprintf(title, sizeof(title), "Remove \"%.50s\"?", state.db.vehicles[index].name.c_str());
-    DrawText(title, static_cast<int>(box.x) + 20, static_cast<int>(box.y) + 22, 22, DARKGRAY);
-    DrawText("Its fuel logs, service records and expenses", static_cast<int>(box.x) + 20,
+    drawUiText(state, title, static_cast<int>(box.x) + 20, static_cast<int>(box.y) + 22, 22, DARKGRAY);
+    drawUiText(state, "Its fuel logs, service records and expenses", static_cast<int>(box.x) + 20,
              static_cast<int>(box.y) + 70, 18, GRAY);
-    DrawText("will also be deleted. This cannot be undone.", static_cast<int>(box.x) + 20,
+    drawUiText(state, "will also be deleted. This cannot be undone.", static_cast<int>(box.x) + 20,
              static_cast<int>(box.y) + 94, 18, GRAY);
 
     if (GuiButton(Rectangle{ box.x + 20.0f, box.y + 150.0f, 200.0f, 44.0f }, "Yes, remove")) {
@@ -467,7 +468,7 @@ void drawVehicleScreen(GuiContext& state) {
     } else {
         drawForm(state, screen);
     }
-    drawMessage(screen);
+    drawMessage(state, screen);
     if (confirming) {
         GuiUnlock();
     }

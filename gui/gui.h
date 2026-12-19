@@ -60,6 +60,10 @@ struct GuiContext
     ScreenData maintenanceData;
     ScreenData analyticsData;
     ScreenData reportsData;
+
+    // ----- UI font (loaded in initializeGui, unloaded in shutdownGui) -----
+    Font uiFont{};          // regular text: Inter Regular
+    Font uiFontBold{};      // headings: Inter SemiBold (used for text of size 22 and up)
 };
 
 // Returns the screen's private state of type T, creating it on first use.
@@ -92,6 +96,10 @@ void drawGui(GuiContext& state);
 // Releases GUI-owned resources (including every screen's private state) while the
 // window is still open, i.e. before CloseWindow().
 void shutdownGui(GuiContext& state);
+
+// Draws text with the UI font (Inter). Size 22 and up uses the bold weight, so headings stand out.
+// If the font files could not be loaded, it falls back to raylib's built-in font.
+void drawUiText(const GuiContext& state, const char* text, float x, float y, float size, Color color);
 
 // Screen functions. Keep each screen in its own .cpp file to avoid merge conflicts.
 void drawDashboardScreen(GuiContext& state);

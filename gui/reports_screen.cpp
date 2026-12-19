@@ -128,11 +128,11 @@ void exportAll(GuiContext& state, ReportsScreenData& screen) {
 
 // Left panel: the vehicles. Clicking one selects it for the whole application.
 void drawVehicleChoice(GuiContext& state, ReportsScreenData& screen) {
-    DrawText("Vehicle", static_cast<int>(LIST_X), 100, 22, DARKGRAY);
+    drawUiText(state, "Vehicle", static_cast<int>(LIST_X), 100, 22, DARKGRAY);
 
     const int count = state.db.vehicleCount;
     if (count == 0) {
-        DrawText("No vehicles yet.", static_cast<int>(LIST_X), static_cast<int>(LIST_TOP), 18, GRAY);
+        drawUiText(state, "No vehicles yet.", static_cast<int>(LIST_X), static_cast<int>(LIST_TOP), 18, GRAY);
         return;
     }
 
@@ -165,8 +165,8 @@ void drawVehicleChoice(GuiContext& state, ReportsScreenData& screen) {
 
 // Export buttons, the status line and where the file was saved.
 void drawExportControls(GuiContext& state, ReportsScreenData& screen) {
-    DrawText("Summary report", static_cast<int>(RIGHT_X), 100, 22, DARKGRAY);
-    DrawText("Odometer, mileage, costs by week and month, and maintenance alerts.",
+    drawUiText(state, "Summary report", static_cast<int>(RIGHT_X), 100, 22, DARKGRAY);
+    drawUiText(state, "Odometer, mileage, costs by week and month, and maintenance alerts.",
              static_cast<int>(RIGHT_X), 136, 18, GRAY);
 
     if (GuiButton(Rectangle{ RIGHT_X, 180.0f, 260.0f, 40.0f }, "Export selected vehicle")) {
@@ -177,31 +177,31 @@ void drawExportControls(GuiContext& state, ReportsScreenData& screen) {
     }
 
     if (screen.message[0] != '\0') {
-        DrawText(screen.message, static_cast<int>(RIGHT_X), 236, 18,
+        drawUiText(state, screen.message, static_cast<int>(RIGHT_X), 236, 18,
                  screen.messageIsError ? RED : DARKGREEN);
     }
     if (screen.savedPath[0] != '\0') {
-        DrawText(TextFormat("Saved to: %s", screen.savedPath), static_cast<int>(RIGHT_X), 262, 16, GRAY);
+        drawUiText(state, TextFormat("Saved to: %s", screen.savedPath), static_cast<int>(RIGHT_X), 262, 16, GRAY);
     }
 }
 
 // Shows the lines of the last report written for the selected vehicle.
 void drawPreview(const GuiContext& state, const ReportsScreenData& screen) {
-    DrawText("Preview of the last report", static_cast<int>(RIGHT_X), 298, 20, DARKGRAY);
+    drawUiText(state, "Preview of the last report", static_cast<int>(RIGHT_X), 298, 20, DARKGRAY);
 
     const Rectangle box{ RIGHT_X, PREVIEW_TOP - 8.0f, 660.0f, 456.0f };
     DrawRectangleRec(box, WHITE);
     DrawRectangleLinesEx(box, 1.0f, LIGHTGRAY);
 
     if (screen.previewVehicleId != state.selectedVehicleId || screen.previewLineCount == 0) {
-        DrawText("Export this vehicle to see its report here.", static_cast<int>(RIGHT_X) + 12,
+        drawUiText(state, "Export this vehicle to see its report here.", static_cast<int>(RIGHT_X) + 12,
                  static_cast<int>(PREVIEW_TOP) + 4, 16, GRAY);
         return;
     }
     for (int line = 0; line < screen.previewLineCount; line++) {
         char text[PREVIEW_LINE_SIZE];
         std::snprintf(text, sizeof(text), "%.90s", screen.previewLines[line]);
-        DrawText(text, static_cast<int>(RIGHT_X) + 12,
+        drawUiText(state, text, static_cast<int>(RIGHT_X) + 12,
                  static_cast<int>(PREVIEW_TOP + line * PREVIEW_STEP), 14, DARKGRAY);
     }
 }

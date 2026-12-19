@@ -35,19 +35,19 @@ const Color OVERDUE_FILL = Color{ 253, 232, 232, 255 };
 const Color DUE_FILL     = Color{ 255, 244, 214, 255 };
 
 // Drawn card: label on top, large value below.
-void drawCard(float x, const char* label, const char* value, Color valueColor) {
+void drawCard(const GuiContext& state, float x, const char* label, const char* value, Color valueColor) {
     const Rectangle box{ x, CARD_Y, CARD_WIDTH, CARD_HEIGHT };
     DrawRectangleRec(box, WHITE);
     DrawRectangleLinesEx(box, 1.0f, LIGHTGRAY);
-    DrawText(label, static_cast<int>(x) + 16, static_cast<int>(CARD_Y) + 14, 16, GRAY);
-    DrawText(value, static_cast<int>(x) + 16, static_cast<int>(CARD_Y) + 38, 32, valueColor);
+    drawUiText(state, label, static_cast<int>(x) + 16, static_cast<int>(CARD_Y) + 14, 16, GRAY);
+    drawUiText(state, value, static_cast<int>(x) + 16, static_cast<int>(CARD_Y) + 38, 32, valueColor);
 }
 
 // Red for a database that could not be read, orange for damaged lines that were skipped.
 void drawNotices(const GuiContext& state) {
     float y = NOTICE_Y;
     if (!state.databaseLoadedOk) {
-        DrawText("The data files could not be read. Changes will NOT be saved when you close the program.",
+        drawUiText(state, "The data files could not be read. Changes will NOT be saved when you close the program.",
                  static_cast<int>(LEFT_X), static_cast<int>(y), 18, RED);
         y += 30.0f;
     }
@@ -56,7 +56,7 @@ void drawNotices(const GuiContext& state) {
         std::snprintf(text, sizeof(text),
                       "%d damaged line(s) were skipped while loading. They are removed on the next save.",
                       state.skippedLines);
-        DrawText(text, static_cast<int>(LEFT_X), static_cast<int>(y), 18, ORANGE);
+        drawUiText(state, text, static_cast<int>(LEFT_X), static_cast<int>(y), 18, ORANGE);
     }
 }
 
@@ -71,10 +71,10 @@ bool rowClicked(const Rectangle& row, int vehicleId, GuiContext& state) {
 
 // Left column: overdue items first, then due-soon items, as buildAlerts returns them.
 void drawAlerts(GuiContext& state, const Alert alerts[], int alertCount) {
-    DrawText("Maintenance alerts", static_cast<int>(LEFT_X), static_cast<int>(HEADER_Y), 22, DARKGRAY);
+    drawUiText(state, "Maintenance alerts", static_cast<int>(LEFT_X), static_cast<int>(HEADER_Y), 22, DARKGRAY);
 
     if (alertCount == 0) {
-        DrawText("No maintenance alerts. Everything is on schedule.",
+        drawUiText(state, "No maintenance alerts. Everything is on schedule.",
                  static_cast<int>(LEFT_X), static_cast<int>(ROW_Y), 18, DARKGREEN);
         return;
     }
@@ -104,30 +104,30 @@ void drawAlerts(GuiContext& state, const Alert alerts[], int alertCount) {
             std::snprintf(text, sizeof(text), "%.18s: %s due in %d km",
                           vehicle.name.c_str(), serviceTypeName(alert.type), alert.kmRemaining);
         }
-        DrawText(text, static_cast<int>(row.x) + 12, static_cast<int>(row.y) + 10, 18,
+        drawUiText(state, text, static_cast<int>(row.x) + 12, static_cast<int>(row.y) + 10, 18,
                  overdue ? RED : DARKGRAY);
     }
 
     if (shown < alertCount) {
         char text[96];
         std::snprintf(text, sizeof(text), "+ %d more alert(s): see the Maintenance screen", alertCount - shown);
-        DrawText(text, static_cast<int>(LEFT_X), static_cast<int>(ROW_Y) + shown * static_cast<int>(ROW_STEP),
+        drawUiText(state, text, static_cast<int>(LEFT_X), static_cast<int>(ROW_Y) + shown * static_cast<int>(ROW_STEP),
                  16, GRAY);
     }
 }
 
 // Right column: one row per vehicle with odometer and average mileage.
 void drawVehicles(GuiContext& state) {
-    DrawText("Vehicles", static_cast<int>(RIGHT_X), static_cast<int>(HEADER_Y), 22, DARKGRAY);
+    drawUiText(state, "Vehicles", static_cast<int>(RIGHT_X), static_cast<int>(HEADER_Y), 22, DARKGRAY);
 
     const int x = static_cast<int>(RIGHT_X);
-    DrawText("Name", x + 12, static_cast<int>(ROW_Y) - 24, 15, GRAY);
-    DrawText("Registration", x + 200, static_cast<int>(ROW_Y) - 24, 15, GRAY);
-    DrawText("Odometer", x + 320, static_cast<int>(ROW_Y) - 24, 15, GRAY);
-    DrawText("km/L", x + 420, static_cast<int>(ROW_Y) - 24, 15, GRAY);
+    drawUiText(state, "Name", x + 12, static_cast<int>(ROW_Y) - 24, 15, GRAY);
+    drawUiText(state, "Registration", x + 200, static_cast<int>(ROW_Y) - 24, 15, GRAY);
+    drawUiText(state, "Odometer", x + 320, static_cast<int>(ROW_Y) - 24, 15, GRAY);
+    drawUiText(state, "km/L", x + 420, static_cast<int>(ROW_Y) - 24, 15, GRAY);
 
     if (state.db.vehicleCount == 0) {
-        DrawText("No vehicles yet. Add one on the Vehicles screen.", x, static_cast<int>(ROW_Y), 18, GRAY);
+        drawUiText(state, "No vehicles yet. Add one on the Vehicles screen.", x, static_cast<int>(ROW_Y), 18, GRAY);
         return;
     }
 
@@ -147,10 +147,10 @@ void drawVehicles(GuiContext& state) {
 
         char cell[48];
         std::snprintf(cell, sizeof(cell), "%.18s", vehicle.name.c_str());
-        DrawText(cell, x + 12, static_cast<int>(row.y) + 10, 18, DARKGRAY);
-        DrawText(vehicle.registration, x + 200, static_cast<int>(row.y) + 10, 18, DARKGRAY);
+        drawUiText(state, cell, x + 12, static_cast<int>(row.y) + 10, 18, DARKGRAY);
+        drawUiText(state, vehicle.registration, x + 200, static_cast<int>(row.y) + 10, 18, DARKGRAY);
         std::snprintf(cell, sizeof(cell), "%d km", vehicle.odometerKm);
-        DrawText(cell, x + 320, static_cast<int>(row.y) + 10, 18, DARKGRAY);
+        drawUiText(state, cell, x + 320, static_cast<int>(row.y) + 10, 18, DARKGRAY);
 
         double kmPerLitre = 0.0;
         if (calcAverageMileage(state.db, vehicle.id, kmPerLitre)) {
@@ -158,13 +158,13 @@ void drawVehicles(GuiContext& state) {
         } else {
             std::snprintf(cell, sizeof(cell), "-");
         }
-        DrawText(cell, x + 420, static_cast<int>(row.y) + 10, 18, DARKGRAY);
+        drawUiText(state, cell, x + 420, static_cast<int>(row.y) + 10, 18, DARKGRAY);
     }
 
     if (shown < count) {
         char text[96];
         std::snprintf(text, sizeof(text), "+ %d more vehicle(s): see the Vehicles screen", count - shown);
-        DrawText(text, x, static_cast<int>(ROW_Y) + shown * static_cast<int>(ROW_STEP), 16, GRAY);
+        drawUiText(state, text, x, static_cast<int>(ROW_Y) + shown * static_cast<int>(ROW_STEP), 16, GRAY);
     }
 }
 
@@ -199,16 +199,16 @@ void drawDashboardScreen(GuiContext& state) {
 
     char text[64];
     std::snprintf(text, sizeof(text), "%d", state.db.vehicleCount);
-    drawCard(260.0f, "Vehicles", text, DARKBLUE);
+    drawCard(state, 260.0f, "Vehicles", text, DARKBLUE);
 
     std::snprintf(text, sizeof(text), "%d", overdue);
-    drawCard(260.0f + (CARD_WIDTH + CARD_GAP), "Overdue", text, overdue > 0 ? RED : DARKGREEN);
+    drawCard(state, 260.0f + (CARD_WIDTH + CARD_GAP), "Overdue", text, overdue > 0 ? RED : DARKGREEN);
 
     std::snprintf(text, sizeof(text), "%d", dueSoon);
-    drawCard(260.0f + 2 * (CARD_WIDTH + CARD_GAP), "Due soon", text, dueSoon > 0 ? ORANGE : DARKGREEN);
+    drawCard(state, 260.0f + 2 * (CARD_WIDTH + CARD_GAP), "Due soon", text, dueSoon > 0 ? ORANGE : DARKGREEN);
 
     std::snprintf(text, sizeof(text), "Rs %.0f", spent);
-    drawCard(260.0f + 3 * (CARD_WIDTH + CARD_GAP), "Spent this month", text, DARKBLUE);
+    drawCard(state, 260.0f + 3 * (CARD_WIDTH + CARD_GAP), "Spent this month", text, DARKBLUE);
 
     drawNotices(state);
     drawAlerts(state, alerts, alertCount);

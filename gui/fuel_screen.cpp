@@ -214,12 +214,12 @@ void saveRefuel(GuiContext& state, FuelScreenData& screen) {
 
 // Left panel: the vehicles. Clicking one selects it for the whole application.
 void drawVehicleChoice(GuiContext& state, FuelScreenData& screen) {
-    DrawText("Vehicle", static_cast<int>(LIST_X), 100, 22, DARKGRAY);
+    drawUiText(state, "Vehicle", static_cast<int>(LIST_X), 100, 22, DARKGRAY);
 
     const int count = state.db.vehicleCount;
     if (count == 0) {
-        DrawText("No vehicles yet.", static_cast<int>(LIST_X), static_cast<int>(LIST_TOP), 18, GRAY);
-        DrawText("Add one on the Vehicles screen.", static_cast<int>(LIST_X),
+        drawUiText(state, "No vehicles yet.", static_cast<int>(LIST_X), static_cast<int>(LIST_TOP), 18, GRAY);
+        drawUiText(state, "Add one on the Vehicles screen.", static_cast<int>(LIST_X),
                  static_cast<int>(LIST_TOP) + 26, 18, GRAY);
         return;
     }
@@ -253,7 +253,7 @@ void drawVehicleChoice(GuiContext& state, FuelScreenData& screen) {
 
 // The refuel form: four text boxes, the tick box, the cost preview, and Save / Clear.
 void drawRefuelForm(GuiContext& state, FuelScreenData& screen, const Vehicle& vehicle) {
-    DrawText("New refuel", static_cast<int>(RIGHT_X), 100, 22, DARKGRAY);
+    drawUiText(state, "New refuel", static_cast<int>(RIGHT_X), 100, 22, DARKGRAY);
     updateFocus(screen);
 
     for (int field = 0; field < FieldCount; field++) {
@@ -270,9 +270,9 @@ void drawRefuelForm(GuiContext& state, FuelScreenData& screen, const Vehicle& ve
     if (parsePositiveDecimal(screen.litresText, litres) && parsePositiveDecimal(screen.priceText, price)) {
         char text[64];
         std::snprintf(text, sizeof(text), "Cost of this fill: Rs %.2f", litres * price);
-        DrawText(text, static_cast<int>(RIGHT_X), 356, 20, DARKGRAY);
+        drawUiText(state, text, static_cast<int>(RIGHT_X), 356, 20, DARKGRAY);
     } else {
-        DrawText("Cost of this fill: enter litres and price", static_cast<int>(RIGHT_X), 356, 20, GRAY);
+        drawUiText(state, "Cost of this fill: enter litres and price", static_cast<int>(RIGHT_X), 356, 20, GRAY);
     }
 
     if (GuiButton(Rectangle{ RIGHT_X, 392.0f, 160.0f, 40.0f }, "Save refuel")) {
@@ -284,7 +284,7 @@ void drawRefuelForm(GuiContext& state, FuelScreenData& screen, const Vehicle& ve
     }
 
     if (screen.message[0] != '\0') {
-        DrawText(screen.message, static_cast<int>(RIGHT_X), 442, 18,
+        drawUiText(state, screen.message, static_cast<int>(RIGHT_X), 442, 18,
                  screen.messageIsError ? RED : DARKGREEN);
     }
 }
@@ -295,31 +295,31 @@ void drawMileage(const GuiContext& state, int vehicleId) {
     if (calcAverageMileage(state.db, vehicleId, kmPerLitre)) {
         char text[96];
         std::snprintf(text, sizeof(text), "Average mileage: %.2f km per litre", kmPerLitre);
-        DrawText(text, static_cast<int>(RIGHT_X), 476, 20, DARKGRAY);
+        drawUiText(state, text, static_cast<int>(RIGHT_X), 476, 20, DARKGRAY);
     } else {
-        DrawText("Average mileage: needs at least two full-tank fills", static_cast<int>(RIGHT_X), 476, 20, GRAY);
+        drawUiText(state, "Average mileage: needs at least two full-tank fills", static_cast<int>(RIGHT_X), 476, 20, GRAY);
     }
 
     double rsPerKm = 0.0;
     if (calcFuelCostPerKm(state.db, vehicleId, rsPerKm)) {
         char text[96];
         std::snprintf(text, sizeof(text), "Fuel cost: Rs %.2f per km", rsPerKm);
-        DrawText(text, static_cast<int>(RIGHT_X), 504, 20, DARKGRAY);
+        drawUiText(state, text, static_cast<int>(RIGHT_X), 504, 20, DARKGRAY);
     } else {
-        DrawText("Fuel cost: needs at least two refuels", static_cast<int>(RIGHT_X), 504, 20, GRAY);
+        drawUiText(state, "Fuel cost: needs at least two refuels", static_cast<int>(RIGHT_X), 504, 20, GRAY);
     }
 }
 
 // Newest-first history of the selected vehicle's refuels, with mouse-wheel scrolling.
 void drawHistory(GuiContext& state, FuelScreenData& screen, int vehicleId) {
     const int x = static_cast<int>(RIGHT_X);
-    DrawText("History, newest first", x, 548, 20, DARKGRAY);
-    DrawText("Date", x, 578, 16, GRAY);
-    DrawText("Odometer", x + 110, 578, 16, GRAY);
-    DrawText("Litres", x + 220, 578, 16, GRAY);
-    DrawText("Rs/L", x + 310, 578, 16, GRAY);
-    DrawText("Cost", x + 400, 578, 16, GRAY);
-    DrawText("Full", x + 500, 578, 16, GRAY);
+    drawUiText(state, "History, newest first", x, 548, 20, DARKGRAY);
+    drawUiText(state, "Date", x, 578, 16, GRAY);
+    drawUiText(state, "Odometer", x + 110, 578, 16, GRAY);
+    drawUiText(state, "Litres", x + 220, 578, 16, GRAY);
+    drawUiText(state, "Rs/L", x + 310, 578, 16, GRAY);
+    drawUiText(state, "Cost", x + 400, 578, 16, GRAY);
+    drawUiText(state, "Full", x + 500, 578, 16, GRAY);
 
     int total = 0;
     for (int i = 0; i < state.db.fuelLogCount; i++) {
@@ -328,7 +328,7 @@ void drawHistory(GuiContext& state, FuelScreenData& screen, int vehicleId) {
         }
     }
     if (total == 0) {
-        DrawText("No refuels recorded for this vehicle yet.", x, static_cast<int>(HISTORY_TOP), 18, GRAY);
+        drawUiText(state, "No refuels recorded for this vehicle yet.", x, static_cast<int>(HISTORY_TOP), 18, GRAY);
         return;
     }
 
@@ -354,21 +354,21 @@ void drawHistory(GuiContext& state, FuelScreenData& screen, int vehicleId) {
             char cell[32];
 
             const std::string date = dateToString(log.date);
-            DrawText(date.c_str(), x, y, 18, DARKGRAY);
+            drawUiText(state, date.c_str(), x, y, 18, DARKGRAY);
 
             std::snprintf(cell, sizeof(cell), "%d", log.odometerKm);
-            DrawText(cell, x + 110, y, 18, DARKGRAY);
+            drawUiText(state, cell, x + 110, y, 18, DARKGRAY);
 
             std::snprintf(cell, sizeof(cell), "%.2f", log.litres);
-            DrawText(cell, x + 220, y, 18, DARKGRAY);
+            drawUiText(state, cell, x + 220, y, 18, DARKGRAY);
 
             std::snprintf(cell, sizeof(cell), "%.2f", log.pricePerLitre);
-            DrawText(cell, x + 310, y, 18, DARKGRAY);
+            drawUiText(state, cell, x + 310, y, 18, DARKGRAY);
 
             std::snprintf(cell, sizeof(cell), "%.2f", fuelLogCost(log));
-            DrawText(cell, x + 400, y, 18, DARKGRAY);
+            drawUiText(state, cell, x + 400, y, 18, DARKGRAY);
 
-            DrawText(log.isFullTank ? "Yes" : "No", x + 500, y, 18, DARKGRAY);
+            drawUiText(state, log.isFullTank ? "Yes" : "No", x + 500, y, 18, DARKGRAY);
         }
         rowNumber++;
     }
@@ -394,7 +394,7 @@ void drawFuelScreen(GuiContext& state) {
     const int index = findVehicleIndexById(state.db, state.selectedVehicleId);
     if (index == -1) {
         screen.lastVehicleId = -1;
-        DrawText("Choose a vehicle on the left to record its refuels.",
+        drawUiText(state, "Choose a vehicle on the left to record its refuels.",
                  static_cast<int>(RIGHT_X), 140, 20, GRAY);
         return;
     }
@@ -412,4 +412,3 @@ void drawFuelScreen(GuiContext& state) {
     drawMileage(state, state.selectedVehicleId);
     drawHistory(state, screen, state.selectedVehicleId);
 }
-
