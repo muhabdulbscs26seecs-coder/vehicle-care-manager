@@ -4,7 +4,7 @@
 // Read values from the existing Database and analytics/maintenance APIs.
 // Do not calculate business totals independently in the GUI.
 
-void drawDashboardScreen(GuiState& state)
+void drawDashboardScreen(GuiContext& state)
 {
     (void)state;
     DrawText("Dashboard", 260, 100, 28, DARKGRAY);

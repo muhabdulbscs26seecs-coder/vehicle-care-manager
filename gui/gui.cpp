@@ -5,8 +5,10 @@
 // Keep this file owned by the integration lead (Abdullah). Teammates should
 // implement only their assigned screen files unless a shared change is agreed.
 
-void initializeGui(GuiState& state)
+void initializeGui(GuiContext& state)
 {
+    // Only navigation state is reset here. state.db, databaseLoadedOk and
+    // skippedLines were set by gui_main.cpp and must be left alone.
     state.currentScreen = GuiScreen::Dashboard;
     state.selectedVehicleId = -1;
     state.showExitConfirmation = false;
@@ -14,7 +16,7 @@ void initializeGui(GuiState& state)
     // TODO: configure Raygui style/theme here after the team agrees on colours.
 }
 
-void drawGui(GuiState& state)
+void drawGui(GuiContext& state)
 {
     const float sidebarWidth = 220.0f;
     const float topBarHeight = 64.0f;
@@ -35,7 +37,12 @@ void drawGui(GuiState& state)
     const char* navItems = "Dashboard;Vehicles;Fuel;Maintenance;Analytics;Reports";
     int active = static_cast<int>(state.currentScreen);
 
-    if (GuiListView(navArea, navItems, nullptr, &active))
+    GuiListView(navArea, navItems, nullptr, &active);
+
+    // Raygui reports the selection ONLY through 'active' (its return value is
+    // always 0), and clicking the already-selected row sets it to -1. Accept
+    // only a valid screen index so the current screen can never become invalid.
+    if (active >= 0 && active <= static_cast<int>(GuiScreen::Reports))
     {
         state.currentScreen = static_cast<GuiScreen>(active);
     }
@@ -66,8 +73,16 @@ void drawGui(GuiState& state)
     }
 }
 
-void shutdownGui(GuiState& state)
+void shutdownGui(GuiContext& state)
 {
-    // TODO: unload any fonts/textures owned by the GUI here.
-    (void)state;
+    // TODO: unload any fonts/textures owned by the GUI shell here.
+
+    // Destroy every screen's private state now, while the window (and OpenGL
+    // context) still exists, in case a screen owns a texture or font.
+    state.dashboardData.reset();
+    state.vehicleData.reset();
+    state.fuelData.reset();
+    state.maintenanceData.reset();
+    state.analyticsData.reset();
+    state.reportsData.reset();
 }

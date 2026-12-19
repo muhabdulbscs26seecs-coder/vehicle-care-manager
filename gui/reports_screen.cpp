@@ -4,7 +4,7 @@
 // exportSummaryReport function from include/storage.h. Show the result/status
 // returned by the storage layer. Do not write a second report implementation.
 
-void drawReportsScreen(GuiState& state)
+void drawReportsScreen(GuiContext& state)
 {
     (void)state;
     DrawText("Reports", 260, 100, 28, DARKGRAY);

@@ -4,7 +4,7 @@
 // include/analytics.h. Charts are presentation only; use existing analytics
 // results rather than reimplementing totals or percentage calculations.
 
-void drawAnalyticsScreen(GuiState& state)
+void drawAnalyticsScreen(GuiContext& state)
 {
     (void)state;
     DrawText("Analytics", 260, 100, 28, DARKGRAY);

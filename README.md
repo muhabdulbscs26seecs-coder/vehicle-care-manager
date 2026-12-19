@@ -23,10 +23,15 @@ With g++ (MinGW on Windows is fine), from the project folder:
     g++ -std=c++17 -Wall -Wextra -Iinclude src/*.cpp -o vcm
     ./vcm            (on Windows: vcm.exe)
 
-With CMake:
+With CMake (builds the console app `vcm` and the GUI app `vcm_gui`; the first configure
+downloads Raylib and Raygui, so it needs internet and, on Linux, the OpenGL/X11 dev packages):
 
     cmake -S . -B build
     cmake --build build
+    cmake --build build --target run_console     (or run_gui; starts in the project folder)
+
+Console only, with no download: `cmake -S . -B build -DVCM_BUILD_GUI=OFF`.
+Prerequisites and details: `docs/GUI_ARCHITECTURE.md`.
 
 Try the sample data by copying the four files from `data/demo/` into `data/`.
 

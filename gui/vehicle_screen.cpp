@@ -4,7 +4,7 @@
 // forms. Call the existing functions declared in include/vehicles.h.
 // Confirm destructive actions and display returned success/failure in the GUI.
 
-void drawVehicleScreen(GuiState& state)
+void drawVehicleScreen(GuiContext& state)
 {
     (void)state;
     DrawText("Vehicles", 260, 100, 28, DARKGRAY);
