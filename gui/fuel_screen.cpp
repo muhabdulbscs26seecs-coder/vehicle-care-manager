@@ -54,6 +54,20 @@ void setMessage(FuelScreenData& screen, bool isError, const char* text) {
     std::snprintf(screen.message, sizeof(screen.message), "%s", text);
 }
 
+// True when the text is only digits and has more than 9 of them. Such a number is too large for this form,
+// which is a different problem from text that is not a number at all.
+bool isTooLongNumber(const char* text) {
+    if (std::strlen(text) <= 9) {
+        return false;
+    }
+    for (const char* p = text; *p != '\0'; ++p) {
+        if (*p < '0' || *p > '9') {
+            return false;
+        }
+    }
+    return true;
+}
+
 // Accepts only plain digits, up to 9 of them.
 bool parseWholeNumber(const char* text, int& value) {
     if (text[0] == '\0') {
@@ -168,6 +182,10 @@ void saveRefuel(GuiContext& state, FuelScreenData& screen) {
         return;
     }
 
+    if (isTooLongNumber(screen.odometerText)) {
+        setMessage(screen, true, "Odometer can have at most 9 digits.");
+        return;
+    }
     int odometer = 0;
     if (!parseWholeNumber(screen.odometerText, odometer)) {
         setMessage(screen, true, "Odometer must be a whole number of km.");

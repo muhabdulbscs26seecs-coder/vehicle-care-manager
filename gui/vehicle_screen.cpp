@@ -90,6 +90,20 @@ const char* fuelLabel(FuelType fuel) {
     }
 }
 
+// True when the text is only digits and has more than 9 of them. Such a number is too large for this form,
+// which is a different problem from text that is not a number at all.
+bool isTooLongNumber(const char* text) {
+    if (std::strlen(text) <= 9) {
+        return false;
+    }
+    for (const char* p = text; *p != '\0'; ++p) {
+        if (*p < '0' || *p > '9') {
+            return false;
+        }
+    }
+    return true;
+}
+
 // Accepts only plain digits, up to 9 of them. Returns false for empty or other text.
 bool parseWholeNumber(const char* text, int& value) {
     if (text[0] == '\0') {
@@ -231,6 +245,11 @@ void saveForm(GuiContext& state, VehicleScreenData& screen) {
         return;
     }
 
+    if (isTooLongNumber(screen.odometerText) || isTooLongNumber(screen.oilChangeText) ||
+        isTooLongNumber(screen.oilCheckText) || isTooLongNumber(screen.filterText)) {
+        setMessage(screen, true, "Odometer and intervals can have at most 9 digits.");
+        return;
+    }
     int odometer = 0;
     int oilChange = 0;
     int oilCheck = 0;
