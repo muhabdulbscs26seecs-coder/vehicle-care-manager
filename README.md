@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo.png" alt="Vehicle Care Manager logo" width="140">
+</p>
+
 # Vehicle Care Manager
 
 CS-110 Fundamentals of Programming, semester project, NUST SEECS, batch 2K26-BSCS-16.

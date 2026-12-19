@@ -1,5 +1,9 @@
+#include <string>
+
 #include "gui.h"
+#include "logo.h"
 #include "raygui.h"
+#include "datetime_utils.h"   // getTodayDate, dateToString
 
 // Sets one raygui colour. Colours are 0xRRGGBBAA; raygui stores them as int.
 static void setStyleColor(int property, unsigned int rgba)
@@ -33,6 +37,13 @@ void initializeGui(GuiContext& state)
     {
         SetTextureFilter(state.uiFontBold.texture, TEXTURE_FILTER_BILINEAR);
     }
+    if (!IsFontValid(state.uiFont) || !IsFontValid(state.uiFontBold))
+    {
+        // Without this message a wrong working folder silently gives the default font.
+        TraceLog(LOG_WARNING, "UI fonts not found in gui/assets/fonts/. Start the program from the project folder.");
+    }
+
+    setLogoWindowIcon();    // window and taskbar icon (same mark as the sidebar logo)
 
     GuiSetStyle(DEFAULT, TEXT_SIZE, 18);
     setStyleColor(BORDER_COLOR_NORMAL,  0xB8C2CFFFu);   // slate border
@@ -49,39 +60,165 @@ void initializeGui(GuiContext& state)
     setStyleColor(TEXT_COLOR_DISABLED,   0x9AA5B1FFu);
 }
 
-void drawGui(GuiContext& state)
+// ----- shell drawing helpers (file-private) -----
+
+namespace {
+
+const float SIDEBAR_WIDTH = 220.0f;
+const float TOP_BAR_HEIGHT = 64.0f;
+
+const Color PAGE_BACKGROUND = Color{ 245, 247, 250, 255 };
+const Color BRAND_BLUE      = Color{ 47, 111, 176, 255 };
+const Color BRAND_TEAL      = Color{ 56, 189, 172, 255 };
+const Color SIDEBAR_TOP     = Color{ 33, 47, 68, 255 };
+const Color SIDEBAR_BOTTOM  = Color{ 18, 26, 38, 255 };
+const Color SIDEBAR_TEXT    = Color{ 203, 213, 225, 255 };
+const Color SIDEBAR_MUTED   = Color{ 120, 135, 155, 255 };
+const Color SIDEBAR_ACCENT  = Color{ 143, 180, 222, 255 };
+const Color SIDEBAR_LINE    = Color{ 255, 255, 255, 25 };
+const Color TOP_BAR_LINE    = Color{ 226, 231, 238, 255 };
+const Color TOP_BAR_TEXT    = Color{ 35, 45, 60, 255 };
+const Color TOP_BAR_MUTED   = Color{ 110, 125, 145, 255 };
+
+// One entry per GuiScreen, in the same order as the enum.
+const int SCREEN_COUNT = 6;
+const char* const SCREEN_NAMES[SCREEN_COUNT] = {
+    "Dashboard", "Vehicles", "Fuel", "Maintenance", "Analytics", "Reports"
+};
+const char* const SCREEN_SUBTITLES[SCREEN_COUNT] = {
+    "Overview of your vehicles and what needs attention",
+    "Add, edit and remove your vehicles",
+    "Log refuels and see mileage and fuel cost",
+    "Oil checks, oil changes and filter changes",
+    "Weekly and monthly costs by category",
+    "Export a printable summary of a vehicle"
+};
+
+const float NAV_TOP = 104.0f;
+const float NAV_ITEM_HEIGHT = 42.0f;
+const float NAV_ITEM_STEP = 46.0f;
+
+// Width of text drawn with drawUiText, so right-aligned text can be placed.
+float measureUiText(const GuiContext& state, const char* text, float size)
 {
-    const float sidebarWidth = 220.0f;
-    const float topBarHeight = 64.0f;
-    const float screenWidth = static_cast<float>(GetScreenWidth());
-    const float screenHeight = static_cast<float>(GetScreenHeight());
-
-    DrawRectangle(0, 0, static_cast<int>(screenWidth),
-                  static_cast<int>(screenHeight), Color{245, 247, 250, 255});
-    DrawRectangle(0, 0, static_cast<int>(sidebarWidth),
-                  static_cast<int>(screenHeight), Color{29, 41, 57, 255});
-    DrawRectangle(static_cast<int>(sidebarWidth), 0,
-                  static_cast<int>(screenWidth - sidebarWidth),
-                  static_cast<int>(topBarHeight), WHITE);
-
-    drawUiText(state, "VEHICLE CARE", 22, 24, 20, WHITE);
-
-    Rectangle navArea{12, 100, sidebarWidth - 24, 330};
-    const char* navItems = "Dashboard;Vehicles;Fuel;Maintenance;Analytics;Reports";
-    int active = static_cast<int>(state.currentScreen);
-
-    GuiListView(navArea, navItems, nullptr, &active);
-
-    // Raygui reports the selection ONLY through 'active' (its return value is
-    // always 0), and clicking the already-selected row sets it to -1. Accept
-    // only a valid screen index so the current screen can never become invalid.
-    if (active >= 0 && active <= static_cast<int>(GuiScreen::Reports))
+    const Font& font = (size >= 22.0f) ? state.uiFontBold : state.uiFont;
+    if (!IsFontValid(font))
     {
-        state.currentScreen = static_cast<GuiScreen>(active);
+        return static_cast<float>(MeasureText(text, static_cast<int>(size)));
+    }
+    return MeasureTextEx(font, text, size, 0.0f).x;
+}
+
+// A small 20 x 20 icon for each screen, drawn with shapes at (x, y).
+void drawNavIcon(int screenIndex, float x, float y, Color c)
+{
+    switch (screenIndex)
+    {
+        case 0:     // Dashboard: four tiles
+            DrawRectangleRounded(Rectangle{ x, y, 9, 9 }, 0.25f, 4, c);
+            DrawRectangleRounded(Rectangle{ x + 11, y, 9, 9 }, 0.25f, 4, c);
+            DrawRectangleRounded(Rectangle{ x, y + 11, 9, 9 }, 0.25f, 4, c);
+            DrawRectangleRounded(Rectangle{ x + 11, y + 11, 9, 9 }, 0.25f, 4, c);
+            break;
+        case 1:     // Vehicles: a car
+            DrawRectangleRounded(Rectangle{ x + 4, y + 2, 12, 9 }, 0.4f, 6, c);
+            DrawRectangleRounded(Rectangle{ x, y + 7, 20, 8 }, 0.3f, 6, c);
+            DrawCircle(static_cast<int>(x + 5), static_cast<int>(y + 16), 3.0f, c);
+            DrawCircle(static_cast<int>(x + 15), static_cast<int>(y + 16), 3.0f, c);
+            break;
+        case 2:     // Fuel: a drop
+            DrawTriangle(Vector2{ x + 10, y }, Vector2{ x + 4, y + 12 }, Vector2{ x + 16, y + 12 }, c);
+            DrawCircle(static_cast<int>(x + 10), static_cast<int>(y + 13), 6.5f, c);
+            break;
+        case 3:     // Maintenance: a wrench
+            DrawLineEx(Vector2{ x + 3, y + 18 }, Vector2{ x + 12, y + 9 }, 4.0f, c);
+            DrawRing(Vector2{ x + 14, y + 6 }, 3.0f, 6.0f, 0.0f, 360.0f, 24, c);
+            break;
+        case 4:     // Analytics: three bars
+            DrawRectangle(static_cast<int>(x + 1), static_cast<int>(y + 10), 5, 10, c);
+            DrawRectangle(static_cast<int>(x + 8), static_cast<int>(y + 3), 5, 17, c);
+            DrawRectangle(static_cast<int>(x + 15), static_cast<int>(y + 7), 5, 13, c);
+            break;
+        default:    // Reports: a page with lines
+            DrawRectangleLinesEx(Rectangle{ x + 3, y, 14, 20 }, 2.0f, c);
+            DrawRectangle(static_cast<int>(x + 6), static_cast<int>(y + 6), 8, 2, c);
+            DrawRectangle(static_cast<int>(x + 6), static_cast<int>(y + 11), 8, 2, c);
+            DrawRectangle(static_cast<int>(x + 6), static_cast<int>(y + 16), 5, 2, c);
+            break;
+    }
+}
+
+// Sidebar navigation: one row per screen. Returns the screen to show.
+GuiScreen drawNavigation(const GuiContext& state)
+{
+    GuiScreen result = state.currentScreen;
+    const Vector2 mouse = GetMousePosition();
+
+    for (int i = 0; i < SCREEN_COUNT; i++)
+    {
+        const Rectangle item{ 12.0f, NAV_TOP + i * NAV_ITEM_STEP, SIDEBAR_WIDTH - 24.0f, NAV_ITEM_HEIGHT };
+        const bool isActive = (i == static_cast<int>(state.currentScreen));
+        const bool isHover = CheckCollisionPointRec(mouse, item);
+
+        if (isActive)
+        {
+            DrawRectangleRounded(item, 0.22f, 8, BRAND_BLUE);
+        }
+        else if (isHover)
+        {
+            DrawRectangleRounded(item, 0.22f, 8, Color{ 255, 255, 255, 22 });
+        }
+
+        const Color contentColor = isActive ? WHITE : SIDEBAR_TEXT;
+        drawNavIcon(i, item.x + 14.0f, item.y + 11.0f, contentColor);
+        drawUiText(state, SCREEN_NAMES[i], item.x + 46.0f, item.y + 11.0f, 18.0f, contentColor);
+
+        if (isHover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+        {
+            result = static_cast<GuiScreen>(i);
+        }
     }
 
-    drawUiText(state, "Vehicle Care Manager", static_cast<int>(sidebarWidth + 28),
-             20, 22, Color{35, 45, 60, 255});
+    return result;
+}
+
+} // namespace
+
+void drawGui(GuiContext& state)
+{
+    const float screenWidth = static_cast<float>(GetScreenWidth());
+    const float screenHeight = static_cast<float>(GetScreenHeight());
+    const int contentWidth = static_cast<int>(screenWidth - SIDEBAR_WIDTH);
+
+    // ----- backgrounds -----
+    DrawRectangle(0, 0, static_cast<int>(screenWidth), static_cast<int>(screenHeight), PAGE_BACKGROUND);
+    DrawRectangleGradientV(0, 0, static_cast<int>(SIDEBAR_WIDTH), static_cast<int>(screenHeight),
+                           SIDEBAR_TOP, SIDEBAR_BOTTOM);
+    DrawRectangle(static_cast<int>(SIDEBAR_WIDTH), 0, contentWidth, static_cast<int>(TOP_BAR_HEIGHT), WHITE);
+    DrawRectangle(static_cast<int>(SIDEBAR_WIDTH), static_cast<int>(TOP_BAR_HEIGHT) - 1, contentWidth, 1, TOP_BAR_LINE);
+    DrawRectangleGradientH(static_cast<int>(SIDEBAR_WIDTH), 0, contentWidth, 4, BRAND_BLUE, BRAND_TEAL);
+
+    // ----- sidebar: logo (always visible), navigation, footer -----
+    drawLogoLockup(state, 16.0f, 20.0f);
+    DrawRectangle(16, 84, static_cast<int>(SIDEBAR_WIDTH) - 32, 1, SIDEBAR_LINE);
+
+    const GuiScreen chosen = drawNavigation(state);
+    state.currentScreen = chosen;
+
+    const int footerY = static_cast<int>(screenHeight) - 86;
+    DrawRectangle(16, footerY, static_cast<int>(SIDEBAR_WIDTH) - 32, 1, SIDEBAR_LINE);
+    drawUiText(state, "Never miss an oil check.", 16.0f, static_cast<float>(footerY + 14), 14.0f, SIDEBAR_ACCENT);
+    drawUiText(state, "Group Zero Friction", 16.0f, static_cast<float>(footerY + 38), 13.0f, SIDEBAR_MUTED);
+    drawUiText(state, "CS-110  |  NUST SEECS", 16.0f, static_cast<float>(footerY + 56), 13.0f, SIDEBAR_MUTED);
+
+    // ----- top bar: current screen, short description, today's date -----
+    const int index = static_cast<int>(state.currentScreen);
+    drawUiText(state, SCREEN_NAMES[index], SIDEBAR_WIDTH + 28.0f, 10.0f, 24.0f, TOP_BAR_TEXT);
+    drawUiText(state, SCREEN_SUBTITLES[index], SIDEBAR_WIDTH + 28.0f, 40.0f, 14.0f, TOP_BAR_MUTED);
+
+    const std::string today = "Today: " + dateToString(getTodayDate());
+    const float todayWidth = measureUiText(state, today.c_str(), 16.0f);
+    drawUiText(state, today.c_str(), screenWidth - 28.0f - todayWidth, 24.0f, 16.0f, TOP_BAR_MUTED);
 
     switch (state.currentScreen)
     {

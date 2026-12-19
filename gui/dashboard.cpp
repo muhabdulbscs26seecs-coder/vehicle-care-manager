@@ -37,10 +37,13 @@ const Color DUE_FILL     = Color{ 255, 244, 214, 255 };
 // Drawn card: label on top, large value below.
 void drawCard(const GuiContext& state, float x, const char* label, const char* value, Color valueColor) {
     const Rectangle box{ x, CARD_Y, CARD_WIDTH, CARD_HEIGHT };
+    DrawRectangle(static_cast<int>(x) + 2, static_cast<int>(CARD_Y) + 3,
+                  static_cast<int>(CARD_WIDTH), static_cast<int>(CARD_HEIGHT), Color{ 0, 0, 0, 14 });   // soft shadow
     DrawRectangleRec(box, WHITE);
-    DrawRectangleLinesEx(box, 1.0f, LIGHTGRAY);
-    drawUiText(state, label, static_cast<int>(x) + 16, static_cast<int>(CARD_Y) + 14, 16, GRAY);
-    drawUiText(state, value, static_cast<int>(x) + 16, static_cast<int>(CARD_Y) + 38, 32, valueColor);
+    DrawRectangleLinesEx(box, 1.0f, Color{ 226, 231, 238, 255 });
+    DrawRectangle(static_cast<int>(x), static_cast<int>(CARD_Y), 5, static_cast<int>(CARD_HEIGHT), valueColor);   // accent strip
+    drawUiText(state, label, static_cast<int>(x) + 22, static_cast<int>(CARD_Y) + 14, 16, GRAY);
+    drawUiText(state, value, static_cast<int>(x) + 22, static_cast<int>(CARD_Y) + 38, 32, valueColor);
 }
 
 // Red for a database that could not be read, orange for damaged lines that were skipped.
@@ -94,6 +97,8 @@ void drawAlerts(GuiContext& state, const Alert alerts[], int alertCount) {
         const bool overdue = (alert.level == ALERT_OVERDUE);
 
         DrawRectangleRec(row, overdue ? OVERDUE_FILL : DUE_FILL);
+        DrawRectangle(static_cast<int>(row.x), static_cast<int>(row.y), 4, static_cast<int>(row.height),
+                      overdue ? RED : ORANGE);   // coloured strip on the left
         rowClicked(row, vehicle.id, state);
 
         char text[160];
@@ -104,7 +109,7 @@ void drawAlerts(GuiContext& state, const Alert alerts[], int alertCount) {
             std::snprintf(text, sizeof(text), "%.18s: %s due in %d km",
                           vehicle.name.c_str(), serviceTypeName(alert.type), alert.kmRemaining);
         }
-        drawUiText(state, text, static_cast<int>(row.x) + 12, static_cast<int>(row.y) + 10, 18,
+        drawUiText(state, text, static_cast<int>(row.x) + 16, static_cast<int>(row.y) + 10, 18,
                  overdue ? RED : DARKGRAY);
     }
 
