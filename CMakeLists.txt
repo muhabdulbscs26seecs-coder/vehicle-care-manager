@@ -28,6 +28,7 @@ list(REMOVE_ITEM VCM_CORE_SOURCES
 add_library(vcm_core STATIC ${VCM_CORE_SOURCES})
 target_include_directories(vcm_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 vcm_enable_warnings(vcm_core)
+target_compile_definitions(vcm_core PRIVATE "VCM_PROJECT_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\"")
 
 # ---------------------------------------------------------------
 # vcm_console: the existing console application (executable is still named "vcm").
@@ -36,7 +37,6 @@ add_executable(vcm_console src/main.cpp src/ui.cpp)
 target_link_libraries(vcm_console PRIVATE vcm_core)
 set_target_properties(vcm_console PROPERTIES OUTPUT_NAME vcm)
 vcm_enable_warnings(vcm_console)
-target_compile_definitions(vcm_console PRIVATE "VCM_PROJECT_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\"")
 
 # ---------------------------------------------------------------
 # vcm_gui: the Raylib + Raygui application. Every gui/*.cpp is picked up
@@ -51,7 +51,6 @@ if(VCM_BUILD_GUI)
     target_include_directories(vcm_gui PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/gui")
     target_link_libraries(vcm_gui PRIVATE vcm_core vcm_raygui)
     vcm_enable_warnings(vcm_gui)
-    target_compile_definitions(vcm_gui PRIVATE "VCM_PROJECT_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\"")
 endif()
 
 # ---------------------------------------------------------------
