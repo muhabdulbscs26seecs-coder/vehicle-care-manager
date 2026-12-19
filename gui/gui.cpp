@@ -67,7 +67,10 @@ namespace {
 const float SIDEBAR_WIDTH = 220.0f;
 const float TOP_BAR_HEIGHT = 64.0f;
 
-const Color PAGE_BACKGROUND = Color{ 245, 247, 250, 255 };
+const Color PAGE_TOP        = Color{ 214, 228, 246, 255 };   // soft blue under the top bar
+const Color PAGE_BOTTOM     = Color{ 238, 244, 251, 255 };   // fades to a light tint at the bottom
+const Color PAGE_RING       = Color{ 47, 111, 176, 255 };    // faint gauge rings (drawn with low alpha)
+const Color TOP_BAR_RIGHT   = Color{ 233, 241, 252, 255 };
 const Color BRAND_BLUE      = Color{ 47, 111, 176, 255 };
 const Color BRAND_TEAL      = Color{ 56, 189, 172, 255 };
 const Color SIDEBAR_TOP     = Color{ 33, 47, 68, 255 };
@@ -191,10 +194,20 @@ void drawGui(GuiContext& state)
     const int contentWidth = static_cast<int>(screenWidth - SIDEBAR_WIDTH);
 
     // ----- backgrounds -----
-    DrawRectangle(0, 0, static_cast<int>(screenWidth), static_cast<int>(screenHeight), PAGE_BACKGROUND);
+    DrawRectangleGradientV(0, 0, static_cast<int>(screenWidth), static_cast<int>(screenHeight),
+                           PAGE_TOP, PAGE_BOTTOM);
+
+    // Faint speedometer rings in the bottom right corner (the same shape as the logo's gauge).
+    // They are drawn first, so every screen draws on top of them.
+    const Vector2 ringCenter{ screenWidth - 70.0f, screenHeight - 40.0f };
+    DrawRing(ringCenter, 250.0f, 290.0f, 180.0f, 270.0f, 64, Color{ PAGE_RING.r, PAGE_RING.g, PAGE_RING.b, 18 });
+    DrawRing(ringCenter, 170.0f, 200.0f, 180.0f, 270.0f, 64, Color{ PAGE_RING.r, PAGE_RING.g, PAGE_RING.b, 14 });
+    DrawRing(ringCenter, 100.0f, 120.0f, 180.0f, 270.0f, 64, Color{ PAGE_RING.r, PAGE_RING.g, PAGE_RING.b, 10 });
+
     DrawRectangleGradientV(0, 0, static_cast<int>(SIDEBAR_WIDTH), static_cast<int>(screenHeight),
                            SIDEBAR_TOP, SIDEBAR_BOTTOM);
-    DrawRectangle(static_cast<int>(SIDEBAR_WIDTH), 0, contentWidth, static_cast<int>(TOP_BAR_HEIGHT), WHITE);
+    DrawRectangleGradientH(static_cast<int>(SIDEBAR_WIDTH), 0, contentWidth, static_cast<int>(TOP_BAR_HEIGHT),
+                           WHITE, TOP_BAR_RIGHT);
     DrawRectangle(static_cast<int>(SIDEBAR_WIDTH), static_cast<int>(TOP_BAR_HEIGHT) - 1, contentWidth, 1, TOP_BAR_LINE);
     DrawRectangleGradientH(static_cast<int>(SIDEBAR_WIDTH), 0, contentWidth, 4, BRAND_BLUE, BRAND_TEAL);
 
