@@ -7,8 +7,10 @@
 #include "maintenance.h"
 #include "storage.h"
 #include "ui.h"
+#include "project_root.h"
 
 int main() {
+    setProjectWorkingDirectory();
     Database db;
     initDatabase(db);
 
