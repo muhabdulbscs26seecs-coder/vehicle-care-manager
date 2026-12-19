@@ -2,6 +2,7 @@
 
 #include "storage.h"    // loadDatabase, saveDatabase
 #include "vehicles.h"   // initDatabase, freeDatabase
+#include "project_root.h"
 
 // GUI entry point. Database lifecycle mirrors the console src/main.cpp:
 //   initDatabase -> loadDatabase -> (run) -> saveDatabase -> freeDatabase
@@ -9,6 +10,7 @@
 
 int main()
 {
+    setProjectWorkingDirectory();
     Database db;
     initDatabase(db);
 
