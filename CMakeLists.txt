@@ -28,6 +28,8 @@ list(REMOVE_ITEM VCM_CORE_SOURCES
 add_library(vcm_core STATIC ${VCM_CORE_SOURCES})
 target_include_directories(vcm_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 vcm_enable_warnings(vcm_core)
+# project_root.cpp is part of vcm_core, so the project folder must be defined HERE.
+target_compile_definitions(vcm_core PRIVATE "VCM_PROJECT_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\"")
 
 # ---------------------------------------------------------------
 # vcm_console: the existing console application (executable is still named "vcm").
