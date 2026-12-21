@@ -26,6 +26,19 @@ static bool hasValidFuelValues(const FuelLog& log) {
     return true;
 }
 
+// Inserts a log into the array at the right place so the array stays sorted by date.
+// The array must have a free slot. A new log goes AFTER older logs with the same date.
+static void insertLogInDateOrder(Database& db, const FuelLog& newLog) {
+    // Put the new log at the end, then move it left while the log before it is later.
+    int position = db.fuelLogCount;
+    db.fuelLogCount++;
+    while (position > 0 && compareDates(db.fuelLogs[position - 1].date, newLog.date) > 0) {
+        db.fuelLogs[position] = db.fuelLogs[position - 1];
+        position--;
+    }
+    db.fuelLogs[position] = newLog;
+}
+
 // Adds a refuel entry and keeps the whole log array sorted by date.
 // Rejects: unknown vehicle, invalid date, litres or price not above 0, and an odometer
 // lower than the vehicle's latest known reading. Returns true when the log is stored.
@@ -44,16 +57,7 @@ bool addFuelLog(Database& db, const FuelLog& newLog) {
         growFuelLogs(db);
     }
 
-    // Put the new log at the end, then move it left while the log before it is later.
-    int position = db.fuelLogCount;
-    db.fuelLogs[position] = newLog;
-    db.fuelLogCount++;
-    while (position > 0 && compareDates(db.fuelLogs[position - 1].date, newLog.date) > 0) {
-        db.fuelLogs[position] = db.fuelLogs[position - 1];
-        position--;
-    }
-    db.fuelLogs[position] = newLog;
-
+    insertLogInDateOrder(db, newLog);
     updateOdometer(db, newLog.vehicleId, newLog.odometerKm);
     return true;
 }
@@ -100,8 +104,31 @@ int findFuelLogByDate(const FuelLog logs[], int low, int high, const Date& targe
 
 
 // ---------------------------------------------------------------
-// Part 3: average mileage (full-to-full method)
+// Part 3: average mileage (full-to-full method) and cost per kilometre
 // ---------------------------------------------------------------
+
+// Finds the first and the last log of one vehicle in the (date-sorted) log array.
+// If onlyFullTank is true, logs that were not a full-tank fill are ignored.
+// firstIndex and lastIndex are set to -1 when the vehicle has no matching log.
+static void findFirstAndLastLog(const Database& db, int vehicleId, bool onlyFullTank,
+                                int& firstIndex, int& lastIndex) {
+    firstIndex = -1;
+    lastIndex = -1;
+
+    for (int i = 0; i < db.fuelLogCount; i++) {
+        const FuelLog& log = db.fuelLogs[i];
+        if (log.vehicleId != vehicleId) {
+            continue;
+        }
+        if (onlyFullTank && !log.isFullTank) {
+            continue;
+        }
+        if (firstIndex == -1) {
+            firstIndex = i;
+        }
+        lastIndex = i;
+    }
+}
 
 // Average km per litre for one vehicle, from its first full-tank fill to its last one.
 // Distance = last full odometer - first full odometer. Litres = everything added after the
@@ -110,14 +137,8 @@ int findFuelLogByDate(const FuelLog logs[], int low, int high, const Date& targe
 bool calcAverageMileage(const Database& db, int vehicleId, double& kmPerLitre) {
     int firstFull = -1;
     int lastFull = -1;
-    for (int i = 0; i < db.fuelLogCount; i++) {
-        if (db.fuelLogs[i].vehicleId == vehicleId && db.fuelLogs[i].isFullTank) {
-            if (firstFull == -1) {
-                firstFull = i;
-            }
-            lastFull = i;
-        }
-    }
+    findFirstAndLastLog(db, vehicleId, true, firstFull, lastFull);
+
     if (firstFull == -1 || firstFull == lastFull) {
         return false;
     }
@@ -136,27 +157,22 @@ bool calcAverageMileage(const Database& db, int vehicleId, double& kmPerLitre) {
     return true;
 }
 
-// ---------------------------------------------------------------
-// Part 4: fuel cost per kilometre and the cost of one log
-// ---------------------------------------------------------------
-
 // Total fuel spend of one vehicle divided by the distance between its first and last log.
 // Returns false if the vehicle has fewer than two logs or the distance is not above 0.
 bool calcFuelCostPerKm(const Database& db, int vehicleId, double& rsPerKm) {
     int firstIndex = -1;
     int lastIndex = -1;
+    findFirstAndLastLog(db, vehicleId, false, firstIndex, lastIndex);
+
+    if (firstIndex == -1 || firstIndex == lastIndex) {
+        return false;
+    }
+
     double totalCost = 0.0;
     for (int i = 0; i < db.fuelLogCount; i++) {
         if (db.fuelLogs[i].vehicleId == vehicleId) {
-            if (firstIndex == -1) {
-                firstIndex = i;
-            }
-            lastIndex = i;
             totalCost += fuelLogCost(db.fuelLogs[i]);
         }
-    }
-    if (firstIndex == -1 || firstIndex == lastIndex) {
-        return false;
     }
 
     int distanceKm = db.fuelLogs[lastIndex].odometerKm - db.fuelLogs[firstIndex].odometerKm;

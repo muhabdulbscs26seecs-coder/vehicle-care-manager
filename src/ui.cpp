@@ -323,6 +323,11 @@ static void printHeading(const std::string& title) {
     printRule('-');
 }
 
+// Prints one numbered menu line, for example "  1. Manage vehicles".
+static void printMenuOption(int number, const std::string& text) {
+    std::cout << "  " << number << ". " << text << "\n";
+}
+
 // Prints one alert line, for example:
 //   [!] Motorcycle A: Oil change overdue by 120 km (was due at 18,300 km)
 static void printAlertLine(const Vehicle& vehicle, const Alert& alert) {
@@ -391,11 +396,11 @@ void showMainMenu() {
     printRule('-');
     std::cout << "  MAIN MENU\n";
     printRule('-');
-    std::cout << "  " << MENU_VEHICLES << ". Manage vehicles\n";
-    std::cout << "  " << MENU_REFUEL << ". Log a refuel\n";
-    std::cout << "  " << MENU_MAINTENANCE << ". Maintenance (oil check, oil change, filter change)\n";
-    std::cout << "  " << MENU_ANALYTICS << ". Mileage and cost summaries\n";
-    std::cout << "  " << MENU_EXIT << ". Exit and save\n";
+    printMenuOption(MENU_VEHICLES, "Manage vehicles");
+    printMenuOption(MENU_REFUEL, "Log a refuel");
+    printMenuOption(MENU_MAINTENANCE, "Maintenance (oil check, oil change, filter change)");
+    printMenuOption(MENU_ANALYTICS, "Mileage and cost summaries");
+    printMenuOption(MENU_EXIT, "Exit and save");
     printRule('-');
 }
 
@@ -554,6 +559,23 @@ static bool readRegistration(const Database& db, int ownId, char registration[])
     return true;
 }
 
+// Asks whether to use the default service intervals and, if not, reads the three intervals.
+static void readServiceIntervals(Vehicle& vehicle) {
+    std::cout << "  Default intervals: oil change " << DEFAULT_OIL_CHANGE_KM
+              << " km, oil check " << DEFAULT_OIL_CHECK_KM
+              << " km, filter change " << DEFAULT_FILTER_KM << " km.\n";
+    if (readYesNo("Use the default service intervals? (y/n): ")) {
+        vehicle.oilChangeIntervalKm = DEFAULT_OIL_CHANGE_KM;
+        vehicle.oilCheckIntervalKm = DEFAULT_OIL_CHECK_KM;
+        vehicle.filterIntervalKm = DEFAULT_FILTER_KM;
+    } else {
+        std::cout << "  Use the values from your vehicle's manual.\n";
+        vehicle.oilChangeIntervalKm = readIntInRange("Oil change interval in km: ", 1, MAX_INTERVAL_KM);
+        vehicle.oilCheckIntervalKm = readIntInRange("Oil level check interval in km: ", 1, MAX_INTERVAL_KM);
+        vehicle.filterIntervalKm = readIntInRange("Filter change interval in km: ", 1, MAX_INTERVAL_KM);
+    }
+}
+
 // Reads every detail of a vehicle (for adding or editing). The id is not set here.
 // Returns false if the user's input ended before the details were complete.
 static bool readVehicleDetails(const Database& db, int ownId, Vehicle& vehicle) {
@@ -576,19 +598,7 @@ static bool readVehicleDetails(const Database& db, int ownId, Vehicle& vehicle) 
 
     vehicle.odometerKm = readIntInRange("Current odometer reading in km: ", 0, MAX_ODOMETER_KM);
 
-    std::cout << "  Default intervals: oil change " << DEFAULT_OIL_CHANGE_KM
-              << " km, oil check " << DEFAULT_OIL_CHECK_KM
-              << " km, filter change " << DEFAULT_FILTER_KM << " km.\n";
-    if (readYesNo("Use the default service intervals? (y/n): ")) {
-        vehicle.oilChangeIntervalKm = DEFAULT_OIL_CHANGE_KM;
-        vehicle.oilCheckIntervalKm = DEFAULT_OIL_CHECK_KM;
-        vehicle.filterIntervalKm = DEFAULT_FILTER_KM;
-    } else {
-        std::cout << "  Use the values from your vehicle's manual.\n";
-        vehicle.oilChangeIntervalKm = readIntInRange("Oil change interval in km: ", 1, MAX_INTERVAL_KM);
-        vehicle.oilCheckIntervalKm = readIntInRange("Oil level check interval in km: ", 1, MAX_INTERVAL_KM);
-        vehicle.filterIntervalKm = readIntInRange("Filter change interval in km: ", 1, MAX_INTERVAL_KM);
-    }
+    readServiceIntervals(vehicle);
 
     // If the keyboard input ended in the middle, the answers above are only defaults.
     return !std::cin.eof();
@@ -663,11 +673,11 @@ void vehicleMenu(Database& db) {
 
     do {
         printHeading("MANAGE VEHICLES");
-        std::cout << "  " << VMENU_LIST << ". List vehicles\n";
-        std::cout << "  " << VMENU_ADD << ". Add a vehicle\n";
-        std::cout << "  " << VMENU_EDIT << ". Edit a vehicle\n";
-        std::cout << "  " << VMENU_REMOVE << ". Remove a vehicle\n";
-        std::cout << "  " << VMENU_BACK << ". Back to the main menu\n";
+        printMenuOption(VMENU_LIST, "List vehicles");
+        printMenuOption(VMENU_ADD, "Add a vehicle");
+        printMenuOption(VMENU_EDIT, "Edit a vehicle");
+        printMenuOption(VMENU_REMOVE, "Remove a vehicle");
+        printMenuOption(VMENU_BACK, "Back to the main menu");
         printRule('-');
 
         choice = readIntInRange("Enter your choice: ", VMENU_BACK, VMENU_REMOVE);
@@ -783,10 +793,10 @@ void refuelScreen(Database& db) {
 
         std::cout << "\n";
         printHeading("REFUEL: " + db.vehicles[vehicleIndex].name);
-        std::cout << "  " << FMENU_ADD << ". Log a refuel\n";
-        std::cout << "  " << FMENU_MILEAGE << ". Show mileage and fuel cost per km\n";
-        std::cout << "  " << FMENU_HISTORY << ". Show refuel history\n";
-        std::cout << "  " << FMENU_BACK << ". Back to the main menu\n";
+        printMenuOption(FMENU_ADD, "Log a refuel");
+        printMenuOption(FMENU_MILEAGE, "Show mileage and fuel cost per km");
+        printMenuOption(FMENU_HISTORY, "Show refuel history");
+        printMenuOption(FMENU_BACK, "Back to the main menu");
         printRule('-');
 
         choice = readIntInRange("Enter your choice: ", FMENU_BACK, FMENU_HISTORY);
@@ -844,6 +854,31 @@ static void printMaintenanceStatus(const Database& db, const Vehicle& vehicle) {
     }
 }
 
+// Asks which service was done and returns the matching ServiceType.
+static ServiceType readServiceType() {
+    std::cout << "  Service types: 1 = Oil change, 2 = Oil level check, 3 = Filter change\n";
+    int typeChoice = readIntInRange("Service type: ", 1, 3);
+
+    if (typeChoice == 1) {
+        return SERVICE_OIL_CHANGE;
+    }
+    if (typeChoice == 2) {
+        return SERVICE_OIL_LEVEL_CHECK;
+    }
+    return SERVICE_FILTER_CHANGE;
+}
+
+// Asks for the cost of a service. A level check costs nothing unless oil was topped up.
+static double readServiceCost(ServiceType type) {
+    if (type == SERVICE_OIL_LEVEL_CHECK) {
+        if (readYesNo("Did you add oil? (y/n): ")) {
+            return readPositiveDouble("Cost of the oil in Rs: ");
+        }
+        return 0.0;
+    }
+    return readPositiveDouble("Total cost in Rs: ");
+}
+
 // Screen: read one service record (oil check, oil change or filter change) and store it.
 static void recordServiceScreen(Database& db, int vehicleId) {
     int vehicleIndex = findVehicleIndexById(db, vehicleId);
@@ -853,29 +888,15 @@ static void recordServiceScreen(Database& db, int vehicleId) {
 
     int currentOdometer = db.vehicles[vehicleIndex].odometerKm;
 
-    std::cout << "  Service types: 1 = Oil change, 2 = Oil level check, 3 = Filter change\n";
-    int typeChoice = readIntInRange("Service type: ", 1, 3);
-
     ServiceRecord record;
     record.vehicleId = vehicleId;
-    record.type = (typeChoice == 1) ? SERVICE_OIL_CHANGE
-                : (typeChoice == 2) ? SERVICE_OIL_LEVEL_CHECK
-                                    : SERVICE_FILTER_CHANGE;
+    record.type = readServiceType();
 
     std::cout << "  Current odometer: " << formatWithCommas(currentOdometer) << " km\n";
     record.date = readDate("Service date (DD-MM-YYYY): ");
     record.odometerKm = readIntInRange("Odometer reading in km: ", currentOdometer, MAX_ODOMETER_KM);
 
-    // A level check costs nothing unless oil was topped up.
-    if (record.type == SERVICE_OIL_LEVEL_CHECK) {
-        if (readYesNo("Did you add oil? (y/n): ")) {
-            record.cost = readPositiveDouble("Cost of the oil in Rs: ");
-        } else {
-            record.cost = 0.0;
-        }
-    } else {
-        record.cost = readPositiveDouble("Total cost in Rs: ");
-    }
+    record.cost = readServiceCost(record.type);
 
     record.notes = "";
     if (readYesNo("Add a note? (y/n): ")) {
@@ -938,10 +959,10 @@ void maintenanceScreen(Database& db) {
 
         std::cout << "\n";
         printHeading("MAINTENANCE: " + db.vehicles[vehicleIndex].name);
-        std::cout << "  " << MMENU_RECORD << ". Record an oil check, oil change or filter change\n";
-        std::cout << "  " << MMENU_STATUS << ". Show what is due\n";
-        std::cout << "  " << MMENU_HISTORY << ". Show service history\n";
-        std::cout << "  " << MMENU_BACK << ". Back to the main menu\n";
+        printMenuOption(MMENU_RECORD, "Record an oil check, oil change or filter change");
+        printMenuOption(MMENU_STATUS, "Show what is due");
+        printMenuOption(MMENU_HISTORY, "Show service history");
+        printMenuOption(MMENU_BACK, "Back to the main menu");
         printRule('-');
 
         choice = readIntInRange("Enter your choice: ", MMENU_BACK, MMENU_HISTORY);
@@ -981,6 +1002,14 @@ static std::string changeText(double previous, double current) {
     return text.str();
 }
 
+// Prints one row of the comparison table: label, current amount, previous amount, % change.
+static void printComparisonRow(const std::string& label, double current, double previous) {
+    std::cout << std::left << "  " << std::setw(12) << label
+              << std::setw(14) << formatRs(current)
+              << std::setw(14) << formatRs(previous)
+              << changeText(previous, current) << "\n";
+}
+
 // Prints the expenses of the current week/month next to the previous one, by category.
 static void printPeriodComparison(const Database& db, const Vehicle& vehicle, PeriodType type) {
     Date today = getTodayDate();
@@ -1000,18 +1029,10 @@ static void printPeriodComparison(const Database& db, const Vehicle& vehicle, Pe
 
     for (int c = 0; c < EXPENSE_CATEGORY_COUNT; c++) {
         ExpenseCategory category = static_cast<ExpenseCategory>(c);
-        std::cout << "  " << std::setw(12) << categoryName(category)
-                  << std::setw(14) << formatRs(matrix[0][c])
-                  << std::setw(14) << formatRs(matrix[1][c])
-                  << changeText(matrix[1][c], matrix[0][c]) << "\n";
+        printComparisonRow(categoryName(category), matrix[0][c], matrix[1][c]);
     }
 
-    double currentTotal = rowTotal(matrix, 0);
-    double previousTotal = rowTotal(matrix, 1);
-    std::cout << "  " << std::setw(12) << "TOTAL"
-              << std::setw(14) << formatRs(currentTotal)
-              << std::setw(14) << formatRs(previousTotal)
-              << changeText(previousTotal, currentTotal) << "\n";
+    printComparisonRow("TOTAL", rowTotal(matrix, 0), rowTotal(matrix, 1));
     std::cout << std::right;
 }
 
@@ -1034,10 +1055,10 @@ void analyticsScreen(const Database& db) {
 
         std::cout << "\n";
         printHeading("SUMMARIES: " + vehicle.name);
-        std::cout << "  " << AMENU_MILEAGE << ". Mileage and fuel cost per km\n";
-        std::cout << "  " << AMENU_WEEKLY << ". Expenses: this week vs last week\n";
-        std::cout << "  " << AMENU_MONTHLY << ". Expenses: this month vs last month\n";
-        std::cout << "  " << AMENU_BACK << ". Back to the main menu\n";
+        printMenuOption(AMENU_MILEAGE, "Mileage and fuel cost per km");
+        printMenuOption(AMENU_WEEKLY, "Expenses: this week vs last week");
+        printMenuOption(AMENU_MONTHLY, "Expenses: this month vs last month");
+        printMenuOption(AMENU_BACK, "Back to the main menu");
         printRule('-');
 
         choice = readIntInRange("Enter your choice: ", AMENU_BACK, AMENU_MONTHLY);

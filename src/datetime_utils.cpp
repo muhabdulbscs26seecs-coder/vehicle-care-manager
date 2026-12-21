@@ -120,6 +120,32 @@ int daysBetween(const Date& from, const Date& to) {
     return dayNumber(to) - dayNumber(from);
 }
 
+// Moves a date forward by exactly one day (31-12-2026 becomes 01-01-2027).
+static void stepOneDayForward(Date& date) {
+    date.day++;
+    if (date.day > daysInMonth(date.month, date.year)) {
+        date.day = 1;           // past the end of the month: start the next month
+        date.month++;
+        if (date.month > 12) {
+            date.month = 1;     // past December: start the next year
+            date.year++;
+        }
+    }
+}
+
+// Moves a date back by exactly one day (01-01-2027 becomes 31-12-2026).
+static void stepOneDayBack(Date& date) {
+    date.day--;
+    if (date.day < 1) {
+        date.month--;           // before the 1st: go to the last day of the previous month
+        if (date.month < 1) {
+            date.month = 12;    // before January: go to December of the previous year
+            date.year--;
+        }
+        date.day = daysInMonth(date.month, date.year);
+    }
+}
+
 // Returns the date that is "days" days after the given date (before it, if days is negative).
 // The given date must be valid.
 Date addDays(const Date& date, int days) {
@@ -128,29 +154,13 @@ Date addDays(const Date& date, int days) {
 
     // Move forward one day at a time.
     while (remaining > 0) {
-        result.day++;
-        if (result.day > daysInMonth(result.month, result.year)) {
-            result.day = 1;
-            result.month++;
-            if (result.month > 12) {
-                result.month = 1;
-                result.year++;
-            }
-        }
+        stepOneDayForward(result);
         remaining--;
     }
 
     // Move backward one day at a time.
     while (remaining < 0) {
-        result.day--;
-        if (result.day < 1) {
-            result.month--;
-            if (result.month < 1) {
-                result.month = 12;
-                result.year--;
-            }
-            result.day = daysInMonth(result.month, result.year);
-        }
+        stepOneDayBack(result);
         remaining++;
     }
 
@@ -179,22 +189,24 @@ Date getTodayDate() {
     return today;
 }
 
-// Returns the date as text in the form "DD-MM-YYYY", for example "05-03-2026".
-std::string dateToString(const Date& date) {
+// Returns a number as text with at least two digits: 5 becomes "05", 12 stays "12".
+static std::string twoDigits(int number) {
     std::string text = "";
 
-    if (date.day < 10) {
+    if (number < 10) {
         text += "0";
     }
-    text += std::to_string(date.day);
-    text += "-";
+    text += std::to_string(number);
 
-    if (date.month < 10) {
-        text += "0";
-    }
-    text += std::to_string(date.month);
-    text += "-";
+    return text;
+}
 
+// Returns the date as text in the form "DD-MM-YYYY", for example "05-03-2026".
+std::string dateToString(const Date& date) {
+    std::string text = twoDigits(date.day);
+    text += "-";
+    text += twoDigits(date.month);
+    text += "-";
     text += std::to_string(date.year);
 
     return text;

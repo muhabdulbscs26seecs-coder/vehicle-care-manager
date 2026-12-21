@@ -1,4 +1,4 @@
-// maintenance.cpp - M4: Maintenance records and alerts. Owner: Muhammad Abdullah.
+// maintenance.cpp - M4: Maintenance records and alerts. Owner: Ch M. Arham Imran.
 // No cin / cout in this file: functions take values, return values, and ui.cpp prints.
 
 #include <cmath>
@@ -35,7 +35,8 @@ static bool hasValidServiceValues(const ServiceRecord& record) {
         return false;
     }
 
-    // '|' separates the fields in the data file, and a line break would split the record.
+    // '|' separates the fields in the data file, and a line break would split the record,
+    // so none of them may appear in the notes.
     std::string forbidden = "\r\n";
     forbidden += FIELD_SEPARATOR;
     if (record.notes.find_first_of(forbidden) != std::string::npos) {
@@ -74,6 +75,15 @@ bool addServiceRecord(Database& db, const ServiceRecord& newRecord) {
 // Part 2: looking up the latest service
 // ---------------------------------------------------------------
 
+// Returns true if record 'candidate' is later than record 'current':
+// a higher odometer reading wins; on the same reading, the later date wins.
+static bool isLaterService(const ServiceRecord& candidate, const ServiceRecord& current) {
+    if (candidate.odometerKm != current.odometerKm) {
+        return candidate.odometerKm > current.odometerKm;
+    }
+    return compareDates(candidate.date, current.date) > 0;
+}
+
 // Returns the index of the latest record of this type for the vehicle, or -1 if there is none.
 // "Latest" means the highest odometer reading; on a tie, the later date.
 static int findLatestServiceIndex(const Database& db, int vehicleId, ServiceType type) {
@@ -82,15 +92,10 @@ static int findLatestServiceIndex(const Database& db, int vehicleId, ServiceType
     for (int i = 0; i < db.serviceRecordCount; i++) {
         const ServiceRecord& record = db.serviceRecords[i];
         if (record.vehicleId != vehicleId || record.type != type) {
-            continue;
+            continue;       // not the right vehicle or service type
         }
 
-        if (bestIndex == -1) {
-            bestIndex = i;
-        } else if (record.odometerKm > db.serviceRecords[bestIndex].odometerKm) {
-            bestIndex = i;
-        } else if (record.odometerKm == db.serviceRecords[bestIndex].odometerKm
-                   && compareDates(record.date, db.serviceRecords[bestIndex].date) > 0) {
+        if (bestIndex == -1 || isLaterService(record, db.serviceRecords[bestIndex])) {
             bestIndex = i;
         }
     }
@@ -147,6 +152,15 @@ int intervalFor(const Vehicle& vehicle, ServiceType type) {
     return interval;
 }
 
+// Lowers 'lowest' to 'odometerKm' if this reading is the first one seen or is smaller.
+// hasRecord tells whether an earlier reading was already seen.
+static void keepLowest(int odometerKm, bool& hasRecord, int& lowest) {
+    if (!hasRecord || odometerKm < lowest) {
+        lowest = odometerKm;
+        hasRecord = true;
+    }
+}
+
 // Returns the lowest odometer reading stored for this vehicle (fuel logs and service records),
 // or the vehicle's own odometer if it has no records. It is where counting starts for a
 // service that has never been recorded.
@@ -155,18 +169,14 @@ static int firstKnownOdometer(const Database& db, const Vehicle& vehicle) {
     bool hasRecord = false;
 
     for (int i = 0; i < db.fuelLogCount; i++) {
-        if (db.fuelLogs[i].vehicleId == vehicle.id
-            && (!hasRecord || db.fuelLogs[i].odometerKm < lowest)) {
-            lowest = db.fuelLogs[i].odometerKm;
-            hasRecord = true;
+        if (db.fuelLogs[i].vehicleId == vehicle.id) {
+            keepLowest(db.fuelLogs[i].odometerKm, hasRecord, lowest);
         }
     }
 
     for (int i = 0; i < db.serviceRecordCount; i++) {
-        if (db.serviceRecords[i].vehicleId == vehicle.id
-            && (!hasRecord || db.serviceRecords[i].odometerKm < lowest)) {
-            lowest = db.serviceRecords[i].odometerKm;
-            hasRecord = true;
+        if (db.serviceRecords[i].vehicleId == vehicle.id) {
+            keepLowest(db.serviceRecords[i].odometerKm, hasRecord, lowest);
         }
     }
 
@@ -252,61 +262,63 @@ const char* serviceTypeName(ServiceType type) {
 // Part 4 (stretch): predicting the date of the next service
 // ---------------------------------------------------------------
 
-// Remembers the earliest and the latest dated odometer reading seen so far.
+// The earliest and the latest dated odometer reading of one vehicle (used only in this file).
+struct ReadingRange {
+    bool hasReading;    // false until the first reading is added
+    Date firstDate;
+    int firstKm;
+    Date lastDate;
+    int lastKm;
+};
+
+// Updates the range with one more reading.
 // On the same date, the lower reading counts as earlier and the higher as later.
-static void considerReading(const Date& date, int odometerKm, bool& hasReading,
-                            Date& firstDate, int& firstKm, Date& lastDate, int& lastKm) {
-    if (!hasReading) {
-        firstDate = date;
-        firstKm = odometerKm;
-        lastDate = date;
-        lastKm = odometerKm;
-        hasReading = true;
+static void considerReading(ReadingRange& range, const Date& date, int odometerKm) {
+    if (!range.hasReading) {
+        range.firstDate = date;
+        range.firstKm = odometerKm;
+        range.lastDate = date;
+        range.lastKm = odometerKm;
+        range.hasReading = true;
         return;
     }
 
-    int firstCompare = compareDates(date, firstDate);
-    if (firstCompare < 0 || (firstCompare == 0 && odometerKm < firstKm)) {
-        firstDate = date;
-        firstKm = odometerKm;
+    int firstCompare = compareDates(date, range.firstDate);
+    if (firstCompare < 0 || (firstCompare == 0 && odometerKm < range.firstKm)) {
+        range.firstDate = date;
+        range.firstKm = odometerKm;
     }
 
-    int lastCompare = compareDates(date, lastDate);
-    if (lastCompare > 0 || (lastCompare == 0 && odometerKm > lastKm)) {
-        lastDate = date;
-        lastKm = odometerKm;
+    int lastCompare = compareDates(date, range.lastDate);
+    if (lastCompare > 0 || (lastCompare == 0 && odometerKm > range.lastKm)) {
+        range.lastDate = date;
+        range.lastKm = odometerKm;
     }
 }
 
 // Average kilometres per day of a vehicle, from its earliest to its latest dated reading.
 // Returns false if there are not at least two readings on different days with a higher km.
 static bool calcKmPerDay(const Database& db, int vehicleId, double& kmPerDay) {
-    bool hasReading = false;
-    Date firstDate = {1, 1, 1900};
-    Date lastDate = {1, 1, 1900};
-    int firstKm = 0;
-    int lastKm = 0;
+    ReadingRange range = {false, {1, 1, 1900}, 0, {1, 1, 1900}, 0};
 
     for (int i = 0; i < db.fuelLogCount; i++) {
         if (db.fuelLogs[i].vehicleId == vehicleId) {
-            considerReading(db.fuelLogs[i].date, db.fuelLogs[i].odometerKm, hasReading,
-                            firstDate, firstKm, lastDate, lastKm);
+            considerReading(range, db.fuelLogs[i].date, db.fuelLogs[i].odometerKm);
         }
     }
 
     for (int i = 0; i < db.serviceRecordCount; i++) {
         if (db.serviceRecords[i].vehicleId == vehicleId) {
-            considerReading(db.serviceRecords[i].date, db.serviceRecords[i].odometerKm, hasReading,
-                            firstDate, firstKm, lastDate, lastKm);
+            considerReading(range, db.serviceRecords[i].date, db.serviceRecords[i].odometerKm);
         }
     }
 
-    if (!hasReading) {
+    if (!range.hasReading) {
         return false;
     }
 
-    int days = daysBetween(firstDate, lastDate);
-    int distanceKm = lastKm - firstKm;
+    int days = daysBetween(range.firstDate, range.lastDate);
+    int distanceKm = range.lastKm - range.firstKm;
     if (days <= 0 || distanceKm <= 0) {
         return false;
     }

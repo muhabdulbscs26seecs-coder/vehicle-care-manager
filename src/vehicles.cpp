@@ -10,6 +10,7 @@
 // ---------------------------------------------------------------
 
 // Allocates each dynamic array with INITIAL_CAPACITY slots and sets all counts to 0.
+// "new Type[n]()" creates n empty records on the heap; the () sets every number to 0.
 void initDatabase(Database& db) {
     db.vehicles = new Vehicle[INITIAL_CAPACITY]();
     db.vehicleCount = 0;
@@ -214,15 +215,20 @@ static void copyRegistration(char* destination, const char* source) {
     destination[MAX_REG_LEN - 1] = '\0';
 }
 
-// Checks every field except the id. ownId is the vehicle being edited (-1 when adding),
-// so a vehicle may keep its own registration but no other vehicle may use it.
-static bool isValidVehicleFields(const Database& db, const Vehicle& vehicle, int ownId) {
+// Returns true if the name is not empty/only spaces and does not contain the '|' separator.
+static bool hasValidName(const Vehicle& vehicle) {
     if (vehicle.name.find_first_not_of(' ') == std::string::npos) {
         return false;
     }
     if (vehicle.name.find(FIELD_SEPARATOR) != std::string::npos) {
         return false;
     }
+    return true;
+}
+
+// Returns true if the registration has a valid format and no OTHER vehicle uses it.
+// ownId is the vehicle being edited (-1 when adding), so a vehicle may keep its own registration.
+static bool hasValidRegistration(const Database& db, const Vehicle& vehicle, int ownId) {
     if (!isValidRegistration(vehicle.registration)) {
         return false;
     }
@@ -230,6 +236,11 @@ static bool isValidVehicleFields(const Database& db, const Vehicle& vehicle, int
     if (sameRegistrationIndex != -1 && db.vehicles[sameRegistrationIndex].id != ownId) {
         return false;
     }
+    return true;
+}
+
+// Returns true if the vehicle type and the fuel type are values of their enums.
+static bool hasValidTypes(const Vehicle& vehicle) {
     int typeValue = static_cast<int>(vehicle.type);
     if (typeValue < VEHICLE_BIKE || typeValue > VEHICLE_CAR) {
         return false;
@@ -238,6 +249,11 @@ static bool isValidVehicleFields(const Database& db, const Vehicle& vehicle, int
     if (fuelValue < FUEL_PETROL || fuelValue > FUEL_HYBRID) {
         return false;
     }
+    return true;
+}
+
+// Returns true if the odometer is not negative and every service interval is above 0.
+static bool hasValidNumbers(const Vehicle& vehicle) {
     if (vehicle.odometerKm < 0) {
         return false;
     }
@@ -246,6 +262,26 @@ static bool isValidVehicleFields(const Database& db, const Vehicle& vehicle, int
         return false;
     }
     return true;
+}
+
+// Checks every field except the id. ownId is the vehicle being edited (-1 when adding).
+static bool isValidVehicleFields(const Database& db, const Vehicle& vehicle, int ownId) {
+    return hasValidName(vehicle)
+        && hasValidRegistration(db, vehicle, ownId)
+        && hasValidTypes(vehicle)
+        && hasValidNumbers(vehicle);
+}
+
+// Copies the details that add and edit handle in the same way. It does NOT copy the id
+// or the odometer, because those two follow different rules in addVehicle and editVehicle.
+static void copyVehicleDetails(Vehicle& target, const Vehicle& source) {
+    target.name = source.name;
+    copyRegistration(target.registration, source.registration);
+    target.type = source.type;
+    target.fuelType = source.fuelType;
+    target.oilChangeIntervalKm = source.oilChangeIntervalKm;
+    target.oilCheckIntervalKm = source.oilCheckIntervalKm;
+    target.filterIntervalKm = source.filterIntervalKm;
 }
 
 // Validates and appends a new vehicle. The id is assigned here and never reused.
@@ -257,16 +293,11 @@ int addVehicle(Database& db, const Vehicle& newVehicle) {
     if (db.vehicleCount == db.vehicleCapacity) {
         growVehicles(db);
     }
+
     Vehicle& slot = db.vehicles[db.vehicleCount];
     slot.id = db.nextVehicleId;
-    slot.name = newVehicle.name;
-    copyRegistration(slot.registration, newVehicle.registration);
-    slot.type = newVehicle.type;
-    slot.fuelType = newVehicle.fuelType;
+    copyVehicleDetails(slot, newVehicle);
     slot.odometerKm = newVehicle.odometerKm;
-    slot.oilChangeIntervalKm = newVehicle.oilChangeIntervalKm;
-    slot.oilCheckIntervalKm = newVehicle.oilCheckIntervalKm;
-    slot.filterIntervalKm = newVehicle.filterIntervalKm;
 
     int assignedId = db.nextVehicleId;
     db.vehicleCount++;
@@ -284,17 +315,12 @@ bool editVehicle(Database& db, int vehicleId, const Vehicle& updated) {
     if (!isValidVehicleFields(db, updated, vehicleId)) {
         return false;
     }
+
     Vehicle& target = db.vehicles[index];
-    target.name = updated.name;
-    copyRegistration(target.registration, updated.registration);
-    target.type = updated.type;
-    target.fuelType = updated.fuelType;
+    copyVehicleDetails(target, updated);
     if (updated.odometerKm > target.odometerKm) {
         target.odometerKm = updated.odometerKm;
     }
-    target.oilChangeIntervalKm = updated.oilChangeIntervalKm;
-    target.oilCheckIntervalKm = updated.oilCheckIntervalKm;
-    target.filterIntervalKm = updated.filterIntervalKm;
     return true;
 }
 
@@ -306,11 +332,14 @@ bool removeVehicle(Database& db, int vehicleId) {
         return false;
     }
 
+    // Close the gap: move every later vehicle one place to the left.
     for (int i = index; i < db.vehicleCount - 1; i++) {
         db.vehicles[i] = db.vehicles[i + 1];
     }
     db.vehicleCount--;
 
+    // For each record array below: copy the records of OTHER vehicles to the front and
+    // count them in 'kept'. That count becomes the new size, so this vehicle's records vanish.
     int kept = 0;
     for (int i = 0; i < db.fuelLogCount; i++) {
         if (db.fuelLogs[i].vehicleId != vehicleId) {
